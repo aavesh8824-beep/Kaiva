@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050912"><meta name="description" content="Kaivo: a voice companion that listens, remembers and talks things through.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<title>Kaivo</title><style>/* themes: Dark (default, classic), Light, Ocean */
+:root,:root[data-theme=midnight]{--ink:#07080d;--bg0:#0b0d14;--bg1:#06070b;--smoke:#0e1220;--glass:rgba(22,26,40,.62);--ember:#1b2236;--line:rgba(190,205,235,.15);--gold:#4b8dff;--lit:#8fc6ff;--ivory:#eef1f8;--mute:#98a2b8;--ok:#6fd1a0;--bad:#ff8a7a;--blob1:#27407a;--blob2:#6b5430;--blobop:.42;--navbg:rgba(10,12,20,.72);--grain:.07;--vig:.55;--on:#04101f;--card:rgba(255,255,255,.04);--dust:200,215,255;--meta:#07080d}
+:root[data-theme=ocean]{--ink:#040815;--bg0:#050b1c;--bg1:#040815;--smoke:#0a1226;--glass:rgba(18,32,70,.55);--ember:#16305f;--line:rgba(130,175,255,.2);--gold:#2f7bff;--lit:#6fd3ff;--ivory:#eef5ff;--mute:#93a9cf;--blob1:#1b4fd8;--blob2:#0e8fb5;--blobop:.5;--navbg:rgba(6,12,30,.7);--grain:.05;--vig:.4;--card:rgba(255,255,255,.04);--dust:170,220,255;--meta:#050912}
+:root[data-theme=light]{--ink:#eef1f7;--bg0:#f6f8fc;--bg1:#e9edf6;--smoke:#ffffff;--glass:rgba(255,255,255,.72);--ember:#dfe6f4;--line:rgba(30,55,110,.16);--gold:#2563eb;--lit:#1d6fd6;--ivory:#0c1730;--mute:#52627f;--ok:#1f9d63;--bad:#d6453a;--blob1:#a9c4ff;--blob2:#ffd9b5;--blobop:.55;--navbg:rgba(255,255,255,.78);--grain:.04;--vig:.12;--card:rgba(10,30,80,.04);--dust:60,90,160;--meta:#f6f8fc}
+:root{--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Noto Serif Devanagari","Noto Serif",Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--ivory);font:16px/1.5 var(--sans)}
+body{overscroll-behavior:none}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--lit);outline-offset:3px;border-radius:8px}
+.app{position:relative;isolation:isolate;display:grid;grid-template-rows:auto 1fr auto;height:100dvh;max-width:560px;margin:0 auto;background:radial-gradient(120% 70% at 50% 0%,var(--bg0) 0,var(--bg1) 70%);overflow:hidden}
+.app::before,.app::after{content:"";position:absolute;z-index:-2;width:120%;aspect-ratio:1;border-radius:50%;filter:blur(70px);opacity:var(--blobop);animation:drift 22s ease-in-out infinite alternate}
+.app::before{left:-45%;top:-38%;background:radial-gradient(circle,var(--blob1) 0,transparent 62%)}
+.app::after{right:-50%;bottom:-30%;background:radial-gradient(circle,var(--blob2) 0,transparent 60%);animation-duration:30s;opacity:calc(var(--blobop) * .7)}
+.fx{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.fx canvas{position:absolute;inset:0;width:100%;height:100%}
+.fx::before{content:"";position:absolute;inset:0;background:radial-gradient(130% 90% at 50% 38%,transparent 45%,rgba(0,0,0,var(--vig)) 100%)}
+.fx::after{content:"";position:absolute;inset:0;opacity:var(--grain);mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>")}
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 20px 6px}
+.brand{font:600 22px/1.1 var(--serif);letter-spacing:.01em}
+.brand small{display:block;font:400 12px var(--sans);color:var(--mute);letter-spacing:0;margin-top:3px}
+.ghost{background:none;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;color:var(--lit)}
+main{position:relative;overflow:hidden}
+.view{position:absolute;inset:0;overflow-y:auto;padding:8px 20px 24px;display:none}
+.view.on{display:block}
+/* face */
+.stage{display:flex;flex-direction:column;align-items:center;min-height:100%;padding-top:0}
+.orb{position:relative;width:min(224px,54vw);aspect-ratio:1;border:0;background:none;padding:0;margin:0 0 6px;border-radius:50%}
+.face{width:100%;height:100%;overflow:visible;display:block;filter:drop-shadow(0 10px 28px rgba(47,125,255,.45))}
+.face[data-g=m]{--cheek:#9fdcff;--brow:#06205f;--bw:6.5}
+.face[data-g=f]{--cheek:#ffb8dc;--brow:#0a2a78;--bw:4.5}
+.face[data-g=m] .lash{display:none}
+.face .lash path{stroke:#06205f;stroke-width:3;stroke-linecap:round;fill:none}
+.face .halo{opacity:.75;transition:opacity .5s}
+.orb[data-s=listening] .halo,.orb[data-s=speaking] .halo{opacity:1;animation:ring 1.5s ease-in-out infinite}
+.face .ring{fill:none;stroke:#7fc2ff;stroke-opacity:.28;stroke-width:1.2;stroke-dasharray:2 7}
+.face .orbit,.face .ring,.face .head,.face .brow,.face .eye,.face .pupil{transform-box:fill-box;transform-origin:center}
+.face .orbit.o1{animation:spin 14s linear infinite}.face .orbit.o2{animation:spin 22s linear infinite reverse}
+.face .ring{animation:spin 60s linear infinite}
+.orb[data-s=listening] .orbit.o1{animation-duration:5s}.orb[data-s=thinking] .orbit.o2{animation-duration:3s}
+.face .head{animation:sway 7s ease-in-out infinite;transition:transform .5s}
+.orb[data-s=speaking] .face .head{animation:bob .6s ease-in-out infinite}
+.orb[data-s=listening] .face .head{animation:none;transform:rotate(-4deg) translateY(2px)}
+.orb[data-s=thinking] .face .head{animation:none;transform:rotate(4deg)}
+.face .eye{transition:transform .08s linear}
+.face.blink .eye{transform:scaleY(.08)}
+.face .pupil{transition:transform .35s ease-out}
+.face .brow{fill:none;stroke:var(--brow,#0a2a78);stroke-width:var(--bw,5);stroke-linecap:round;transition:transform .45s ease}
+.face[data-emo=sad] .brow.l{transform:rotate(-14deg) translateY(2px)}.face[data-emo=sad] .brow.r{transform:rotate(14deg) translateY(2px)}
+.face[data-emo=concern] .brow.l{transform:rotate(-9deg)}.face[data-emo=concern] .brow.r{transform:rotate(9deg)}
+.face[data-emo=excited] .brow{transform:translateY(-7px)}
+.face[data-emo=playful] .brow.r{transform:translateY(-8px) rotate(6deg)}
+.face[data-emo=think] .brow.l{transform:translateY(-8px)}
+.face[data-emo=cheer] .brow{transform:translateY(-3px)}
+.orb[data-s=listening] .face .brow{transform:translateY(-5px)}
+.face[data-emo=sad] .eye{transform:scaleY(.84)}.face[data-emo=excited] .eye{transform:scale(1.08)}
+.face .cheek{fill:var(--cheek,#bfeaff);opacity:.3;transition:opacity .4s}.face[data-emo=excited] .cheek,.face[data-emo=cheer] .cheek,.face[data-emo=playful] .cheek{opacity:.55}
+.face .mt{display:none}
+.face[data-mouth=smile] .m-smile,.face[data-mouth=grin] .m-grin,.face[data-mouth=flat] .m-flat,.face[data-mouth=sad] .m-sad,.face[data-mouth=think] .m-think,.face[data-mouth=o1] .m-o1,.face[data-mouth=o2] .m-o2,.face[data-mouth=o3] .m-o3{display:block}
+.face .stroke{fill:none;stroke:#06205f;stroke-width:5;stroke-linecap:round}
+.face .mouthfill{fill:#05174a}
+.face .tongue{fill:#ff8fa3;opacity:.9}
+@keyframes sway{0%,100%{transform:rotate(-1.2deg) translateY(0)}50%{transform:rotate(1.2deg) translateY(2.5px)}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(.8deg)}}
+@keyframes ring{50%{transform:scale(1.04);opacity:.75}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes drift{0%{transform:translate3d(-6%,-4%,0) scale(1)}100%{transform:translate3d(6%,5%,0) scale(1.15)}}
+@media (prefers-reduced-motion:reduce){.face .head,.face .halo,.face .orbit,.face .ring,.app::before,.app::after{animation:none!important}.face .pupil,.face .brow{transition:none}}
+.say{font:500 clamp(18px,4.9vw,22px)/1.5 var(--sans);text-align:center;min-height:4.2em;width:100%;margin:0 0 4px;letter-spacing:.005em;text-wrap:balance}
+.you{color:var(--mute);font-size:14px;min-height:1.3em;width:100%;margin:0 0 8px;text-align:center;font-style:italic}
+.row{display:flex;gap:10px;flex-wrap:wrap;width:100%;margin:6px 0;justify-content:center}
+.primary{background:linear-gradient(135deg,var(--gold),#22d3ee);color:var(--on,#03101f);border:0;border-radius:16px;padding:14px 24px;font-weight:700;box-shadow:0 8px 24px rgba(45,123,255,.35)}
+.primary:active{transform:scale(.98)}
+.secondary{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:13px 18px;backdrop-filter:blur(10px)}
+.chip{background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;color:var(--ivory);backdrop-filter:blur(8px)}
+.chip:active{background:rgba(60,130,255,.25)}
+.msg{margin:0 0 4px;color:var(--mute);font-size:14px;min-height:1.2em;width:100%;text-align:center}
+.typebar{display:flex;gap:8px;width:100%;margin-top:auto;padding-top:12px}
+.typebar input{flex:1;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:13px 16px;backdrop-filter:blur(10px)}
+/* chat */
+.log{display:flex;flex-direction:column;gap:10px;padding-bottom:10px}
+.b{max-width:86%;padding:10px 14px;border-radius:18px 18px 18px 6px;background:var(--smoke);border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+.b.me{align-self:flex-end;background:var(--ember);border-radius:18px 18px 6px 18px;color:var(--ivory)}
+.chatwrap{display:flex;flex-direction:column;min-height:100%}
+/* lists */
+h2{font:600 20px var(--serif);margin:18px 0 8px}
+.hint{color:var(--mute);font-size:14px;margin:4px 0 10px}
+.item{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.item span{flex:1;overflow-wrap:anywhere}
+.item.done span{text-decoration:line-through;color:var(--mute)}
+.x{background:none;border:0;color:var(--mute);font-size:18px;padding:4px 8px}
+.dots{display:flex;gap:6px;margin:6px 0}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.dot.happy{background:var(--ok)}.dot.low{background:var(--bad)}.dot.mid{background:var(--gold)}
+.offer{display:block;padding:14px 0;border-bottom:1px solid var(--line);text-decoration:none;color:inherit}
+.offer b{display:block;font:600 17px var(--serif)}
+.tag{display:inline-block;font-size:12px;color:var(--lit);border:1px solid var(--line);border-radius:6px;padding:1px 7px;margin-right:6px}
+/* settings */
+label{display:block;margin:14px 0 6px;font-size:14px;color:var(--mute)}
+input[type=text],input[type=email],input[type=password],select{width:100%;background:var(--smoke);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.seg{display:flex;gap:8px}.seg button{flex:1;background:var(--smoke);border:1px solid var(--line);border-radius:12px;padding:11px}
+.seg button.on{border-color:var(--lit);color:var(--lit)}
+.fine{font-size:13px;color:var(--mute)}
+a{color:var(--lit)}
+/* nav */
+.nav{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:var(--navbg);backdrop-filter:blur(14px);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.nav button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--mute);padding:6px 0}
+.nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.nav button.on{color:var(--lit)}
+.nav button.on svg{filter:drop-shadow(0 0 6px var(--lit))}
+/* sheet */
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet>div{width:100%;max-width:560px;background:var(--smoke);border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:24px 20px calc(24px + env(safe-area-inset-bottom));max-height:92dvh;overflow:auto}
+.sheet h1{font:600 26px/1.2 var(--serif);margin:0 0 8px}
+/* plain pages (owner, business, privacy) */
+body.plain{height:auto;min-height:100%}
+.doc{max-width:720px;margin:0 auto;padding:28px 20px 60px}
+.doc h1{font:600 30px/1.2 var(--serif)}
+.doc table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+.doc th,.doc td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.btn{display:inline-block;background:linear-gradient(135deg,var(--gold),var(--lit));color:#04101f;border:0;border-radius:12px;padding:12px 18px;font-weight:650;text-decoration:none}
+.mute{color:var(--mute)}
+.stat{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:14px 0}
+.stat b{display:block;font:600 26px var(--serif);color:var(--lit)}
+.err{color:var(--bad);min-height:1.4em}
+.ok{color:var(--ok)}
+
+
+.upd{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));z-index:9;display:flex;gap:12px;align-items:center;max-width:calc(100% - 24px);background:var(--smoke);border:1px solid var(--lit);border-radius:16px;padding:10px 12px 10px 16px;font-size:14px;backdrop-filter:blur(12px);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.upd button{background:linear-gradient(135deg,var(--gold),#22d3ee);color:#03101f;border:0;border-radius:12px;padding:8px 14px;font-weight:700;white-space:nowrap}
+
+.orb::before{content:"";position:absolute;left:50%;top:46%;width:150%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--gold) 24%,transparent) 0,transparent 62%);z-index:-1;pointer-events:none}
+.orb::after{content:"";position:absolute;left:50%;bottom:-14px;width:62%;height:18px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.5) 0,transparent 70%);filter:blur(5px);z-index:-1;pointer-events:none}
+:root[data-theme=light] .orb::after{background:radial-gradient(ellipse,rgba(20,40,100,.28) 0,transparent 70%)}
+.top .brand{letter-spacing:.02em}
+.view>h2,.stage h2{font-family:var(--serif)}
+.card,.offer,.mem{background:var(--card);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(8px)}
+:root[data-theme=light] .face{filter:drop-shadow(0 12px 22px rgba(37,99,235,.35))}
+:root[data-theme=light] .say,:root[data-theme=light] .you{text-shadow:none}
+@media (prefers-reduced-motion:reduce){.fx canvas{display:none}}
+</style></head>
+<body><div class="upd" id="upd" role="status" hidden><span>A new version of Kaivo is ready.</span><button id="updgo">Update now</button></div><div class="app"><div class="fx" aria-hidden="true"><canvas id="dust"></canvas></div>
+<header class="top"><div class="brand"><span id="title">Kaivo</span><small id="status">Your companion</small></div><button class="ghost" id="install" hidden>Install app</button></header>
+<main>
+<section class="view on" id="v-jarvis"><div class="stage">
+ <button class="orb" id="orb" data-s="idle" aria-label="Talk to your companion">
+  <svg id="face" class="face" viewBox="0 0 240 240" data-emo="warm" data-mouth="smile" data-g="f" aria-hidden="true">
+   <defs>
+    <radialGradient id="orbg" cx="36%" cy="26%" r="88%"><stop offset="0" stop-color="#f2fdff"/><stop offset=".18" stop-color="#8fdcff"/><stop offset=".55" stop-color="#2f7dff"/><stop offset="1" stop-color="#0b2a8f"/></radialGradient>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%"><stop offset=".55" stop-color="#3d8bff" stop-opacity=".38"/><stop offset="1" stop-color="#3d8bff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="iris" cx="50%" cy="38%" r="65%"><stop offset="0" stop-color="#8ff5ff"/><stop offset=".55" stop-color="#1f6dff"/><stop offset="1" stop-color="#0a2574"/></radialGradient>
+    <radialGradient id="shade" cx="50%" cy="108%" r="70%"><stop offset="0" stop-color="#04164f" stop-opacity=".55"/><stop offset="1" stop-color="#04164f" stop-opacity="0"/></radialGradient>
+   </defs>
+   <circle class="halo" cx="120" cy="120" r="118" fill="url(#halo)"/>
+   <g class="orbit o1"><circle cx="120" cy="14" r="3.2" fill="#9fe8ff"/><circle cx="226" cy="120" r="2" fill="#6fb7ff"/></g>
+   <g class="orbit o2"><circle cx="30" cy="120" r="2.4" fill="#7fd0ff"/><circle cx="120" cy="226" r="3" fill="#a9c6ff"/></g>
+   <circle class="ring" cx="120" cy="120" r="104"/>
+   <g class="head">
+    <circle cx="120" cy="120" r="82" fill="url(#orbg)"/>
+    <circle cx="120" cy="120" r="82" fill="url(#shade)"/>
+    <path d="M62 86 C70 52 106 38 138 44" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="7" stroke-linecap="round"/>
+    <path class="brow l" d="M68 90 Q88 80 108 89"/><path class="brow r" d="M132 89 Q152 80 172 90"/>
+    <g class="lash"><path d="M72 104 L64 98"/><path d="M76 99 L70 92"/><path d="M168 99 L174 92"/><path d="M172 104 L180 98"/></g>
+    <g class="eye l"><ellipse cx="90" cy="112" rx="15" ry="18" fill="#f4fbff"/><g class="pupil" id="pl"><circle cx="90" cy="114" r="10.5" fill="url(#iris)"/><circle cx="90" cy="114" r="4.6" fill="#041640"/><circle cx="94" cy="109.5" r="3.2" fill="#fff"/></g></g>
+    <g class="eye r"><ellipse cx="150" cy="112" rx="15" ry="18" fill="#f4fbff"/><g class="pupil" id="pr"><circle cx="150" cy="114" r="10.5" fill="url(#iris)"/><circle cx="150" cy="114" r="4.6" fill="#041640"/><circle cx="154" cy="109.5" r="3.2" fill="#fff"/></g></g>
+    <ellipse class="cheek" cx="70" cy="146" rx="13" ry="7"/><ellipse class="cheek" cx="170" cy="146" rx="13" ry="7"/>
+    <g class="mouth">
+     <path class="mt m-smile stroke" d="M96 160 Q120 180 144 160"/>
+     <path class="mt m-grin mouthfill" d="M94 158 Q120 188 146 158 Q120 166 94 158Z"/>
+     <path class="mt m-flat stroke" d="M102 165 Q120 171 138 165"/>
+     <path class="mt m-sad stroke" d="M98 172 Q120 156 142 172"/>
+     <path class="mt m-think stroke" d="M104 166 Q124 162 140 168"/>
+     <ellipse class="mt m-o1 mouthfill" cx="120" cy="165" rx="14" ry="5.5"/>
+     <g class="mt m-o2"><ellipse class="mouthfill" cx="120" cy="167" rx="18" ry="11"/><ellipse class="tongue" cx="120" cy="173" rx="9" ry="3.8"/></g>
+     <g class="mt m-o3"><ellipse class="mouthfill" cx="120" cy="168" rx="9.5" ry="12"/><ellipse class="tongue" cx="120" cy="175" rx="5.5" ry="3.2"/></g>
+    </g>
+   </g>
+  </svg></button>
+ <p class="say" id="say" aria-live="polite"></p>
+ <p class="you" id="you"></p>
+ <p class="msg" id="msg"></p>
+ <div class="row" id="chips"></div>
+ <div class="row"><button class="primary" id="talk">Start talking</button><button class="secondary" id="replay">Hear it again</button></div>
+ <form class="typebar" id="jform"><input id="jin" type="text" autocomplete="off" placeholder="Or type here" aria-label="Type a message"><button class="secondary" type="submit">Send</button></form>
+</div></section>
+<section class="view" id="v-chat"><div class="chatwrap"><h2>Chat</h2><p class="hint">Text only. Same memory, same privacy.</p><div class="log" id="log"></div><div class="row" id="cchips"></div>
+ <form class="typebar" id="cform"><input id="cin" type="text" autocomplete="off" placeholder="Message" aria-label="Message"><button class="primary" type="submit">Send</button></form></div></section>
+<section class="view" id="v-memory"><h2>What I remember</h2><p class="hint">Stored only on this phone. Nobody else can read it.</p>
+ <h2>Goals</h2><div id="goals"></div>
+ <form class="typebar" id="gform"><input id="gin" type="text" placeholder="Add a goal" aria-label="Add a goal"><button class="secondary" type="submit">Add</button></form>
+ <h2>Notes</h2><div id="notes"></div>
+ <h2>Recent moods</h2><div class="dots" id="moods"></div><p class="fine" id="cravings"></p></section>
+<section class="view" id="v-offers"><h2>For you</h2><p class="hint" id="offerNote">Sponsored picks and affiliate links. We may earn a commission at no cost to you. You choose; nothing is pushed.</p><div id="offers"></div></section>
+<section class="view" id="v-settings"><h2>Companion</h2>
+ <label for="sname">Your name</label><input id="sname" type="text" maxlength="24" autocomplete="off">
+ <label for="sj">Companion name</label><input id="sj" type="text" maxlength="20" autocomplete="off">
+ <label>Theme</label><div class="seg" id="stheme"><button data-t="midnight">Dark</button><button data-t="light">Light</button><button data-t="ocean">Ocean</button></div>
+ <label>Voice</label><div class="seg" id="sgender"><button data-g="f">Female</button><button data-g="m">Male</button></div>
+ <label for="svoice">Device voice (optional)</label><select id="svoice"></select>
+ <label for="slang">I speak</label><select id="slang"><option value="hi-IN">Hindi / Hinglish</option><option value="en-IN">English (India)</option><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="bn-IN">Bengali</option><option value="mr-IN">Marathi</option><option value="gu-IN">Gujarati</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="pa-guru-IN">Punjabi</option><option value="ur-PK">Urdu</option><option value="es-ES">Spanish</option><option value="fr-FR">French</option><option value="de-DE">German</option><option value="pt-BR">Portuguese</option><option value="it-IT">Italian</option><option value="ru-RU">Russian</option><option value="ar-SA">Arabic</option><option value="tr-TR">Turkish</option><option value="id-ID">Indonesian</option><option value="vi-VN">Vietnamese</option><option value="th-TH">Thai</option><option value="ja-JP">Japanese</option><option value="ko-KR">Korean</option><option value="zh-CN">Chinese</option></select>
+ <p class="fine" id="langnote">Hindi and English work fully inside the app. Other languages use Smart mode.</p>
+ <div id="natbox" hidden><label>Natural voice</label><p class="hint">A much more human voice, with feeling in it. Needs internet. Your companion’s replies are sent to the voice service to be spoken.</p><div class="seg" id="snat"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+ <p class="hint" id="voicehint" hidden>Your phone is using a basic voice. For a much better one: Phone Settings → Text-to-speech output → Google → install the English (India) and Hindi voice data. Then choose a “Google” voice in the list above.</p>
+ <label>Listening</label><div class="seg" id="sauto"><button data-v="1">Auto-listen</button><button data-v="0">Tap to talk</button></div><label for="spat">How long I wait when you pause</label><select id="spat"><option value="quick">Short (1 sec)</option><option value="normal">Normal (2–3 sec)</option><option value="slow">Patient (4+ sec, for slow thinkers)</option></select>
+ <label for="srlang">Reply in</label><select id="srlang"><option value="auto">Same as I speak</option><option value="hi">Hindi</option><option value="en">English</option></select>
+ <div class="row"><button class="secondary" id="stest">Test voice</button></div>
+ <div id="smartbox" hidden><h2>Smart mode</h2><p class="hint">Much more natural conversations, powered by an outside AI service. If you turn this on, your recent messages, first name and up to three goals are sent to that service to write replies. The service may store and review them under its own terms, so keep very private things out. Your memory file never leaves this phone.</p><div class="seg" id="ssmart"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+ <p class="fine">Voice input uses your browser’s speech service (Chrome sends audio to Google to turn it into text). Typing never leaves this phone.</p>
+ <h2>Anonymous trends</h2><p class="hint" id="cstate"></p><div class="seg" id="sconsent"><button data-v="1">Yes, share</button><button data-v="0">No, keep private</button></div>
+ <label for="scountry">Country</label><select id="scountry"></select><label for="sstate">State or region (optional)</label><input id="sstate" type="text" maxlength="40" list="states" autocomplete="off"><datalist id="states"></datalist>
+ <p class="fine">Only country, state and craving categories like “sweets” or “travel”, as counts. Never your name, words, voice or device. You can switch this off any time.</p>
+ <h2>Your data</h2><div class="row"><button class="secondary" id="export">Download my data</button><label class="secondary" for="import">Restore from file</label><input id="import" type="file" accept="application/json" hidden></div>
+ <div class="row"><button class="secondary" id="wipe">Erase everything</button></div>
+ <p class="fine"><a href="privacy.html">Privacy</a> · </p></section>
+</main>
+<nav class="nav" aria-label="Sections">
+ <button data-v="jarvis" class="on"><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg>Talk</button>
+ <button data-v="chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat</button>
+ <button data-v="memory"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></svg>Memory</button>
+ <button data-v="offers"><svg viewBox="0 0 24 24"><path d="M3 12l9-9h8v8l-9 9z"/><circle cx="15.5" cy="8.5" r="1.2"/></svg>For you</button>
+ <button data-v="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>Settings</button>
+</nav></div>
+<div class="sheet" id="smartask" hidden><div><h1>Want smarter replies?</h1><p>Smart mode sends your recent messages, your first name and up to three goals to an outside AI service, so answers sound more natural and work in any language. That service may store and review messages under its own terms, so do not share anything you would not want others to read. Your memory file stays on this phone. You can switch it off any time in Settings.</p><div class="row"><button class="primary" id="sask1">Turn on</button><button class="secondary" id="sask0">Not now</button></div></div></div>
+<div class="sheet" id="onb" hidden><div>
+ <div id="o1"><h1>Hi, I’m your companion.</h1><p class="hint">I listen, remember what matters to you, and talk things through. I only talk. I never do tasks for you or push you to do anything.</p>
+  <label for="oname">What should I call you?</label><input id="oname" type="text" maxlength="24" autocomplete="off">
+  <label for="oj">What would you like to call me?</label><input id="oj" type="text" maxlength="20" placeholder="Jarvis" autocomplete="off">
+  <div class="row"><button class="primary" id="n1">Next</button></div></div>
+ <div id="o2" hidden><h1>Pick my voice.</h1><p class="hint">You can change this later in Settings.</p><div class="seg" id="ogender"><button data-g="f" class="on">Female</button><button data-g="m">Male</button></div><div class="row"><button class="secondary" id="otest">Hear it</button><button class="primary" id="n2">Next</button></div></div>
+ <div id="o3" hidden><h1>Share anonymous trends?</h1><p class="hint">If you say yes, we count which broad cravings (like sweets or travel) people mention, by country and state only. No name, no words, no voice, no device ID. Your conversations and memory stay on this phone either way.</p>
+  <label for="ocountry">Country</label><select id="ocountry"></select><label for="ostate">State or region (optional)</label><input id="ostate" type="text" maxlength="40" list="states" autocomplete="off">
+  <div class="row"><button class="secondary" id="n3no">No, keep everything private</button><button class="secondary" id="n3yes">Yes, share anonymously</button></div></div>
+</div></div>
+<script>window.KAIVO_STATIC=1;</script><script>/* Kaivo companion brain. Runs fully on the device. Talk-only: never executes tasks. */
+(function (root) {
+  'use strict';
+  const CATS = { food: /(khana|khane|biryani|pizza|burger|momo|samosa|chaat|paratha|food|eat|hungry|bhook|भूख|खाना|खाने|बिरयानी|पिज़्ज़ा|समोसा|चाट)/i,
+    sweets: /(sweet|mithai|meetha|chocolate|ice ?cream|dessert|cake|gulab|jalebi|मिठाई|मीठा|चॉकलेट|आइसक्रीम|केक|जलेबी)/i,
+    drinks: /(coffee|chai|tea|juice|lassi|soda|cold ?drink|shake|कॉफ़ी|कॉफी|चाय|जूस|लस्सी)/i,
+    shopping: /(shopping|buy|kharid|order online|sneakers|dress|gadget|phone lena|खरीद|शॉपिंग)/i,
+    travel: /(travel|trip|ghoom|vacation|holiday|tour|goa|manali|flight|यात्रा|घूम|ट्रिप|छुट्टी)/i,
+    music: /(music|song|gaana|gana|playlist|concert|गाना|गाने|संगीत|म्यूज़िक)/i,
+    movies: /(movie|film|series|netflix|web ?series|cinema|फ़िल्म|फिल्म|मूवी|सीरीज़)/i,
+    gaming: /(game|gaming|bgmi|pubg|ludo|गेम)/i,
+    fitness: /(gym|workout|exercise|yoga|fitness|diet|कसरत|योग|जिम)/i,
+    learning: /(learn|course|seekh|padh|skill|सीख|कोर्स)/i };
+  const CRAVE = /(craving|crave|i want (to )?(eat|drink|have|buy|watch|play|go|learn|listen)|mann kar|man kar|मन कर|मन है|dil kar|दिल कर|chahiye|चाहिए|khane ka|bhook|भूख|hungry|i feel like)/i;
+  const RX = {
+    crisis: /(kill myself|end my life|suicid|want to die|don'?t want to live|hurt myself|self[- ]?harm|आत्महत्या|मरना चाहत|जीना नहीं|जीने का मन नहीं|खुद को खत्म|जान दे|मर जाऊं|मर जाना|mar jaun|marna chah|jeena nahi|jina nahi|khud ko khatam|jaan de)/i,
+    problem: /(problem|stuck|issue|confus|don'?t know what to do|what should i do|samasya|pareshan|atak|phans|samajh nahi|samajh nhi|kya karun|kya karu|समस्या|परेशान|अटक|फंस|समझ नहीं|दिक्कत|dikkat|क्या करूं|क्या करूँ)/i,
+    sad: /(\bsad\b|depress|\bcry|crying|hopeless|heartbroken|dukhi|udaas|udas|\brona\b|dukh|उदास|दुखी|रोना|रो रहा|रो रही|टूट|निराश|nirash|feeling low|low feel)/i,
+    anxious: /(anxious|anxiety|worried|worry|scared|nervous|panic|tension|chinta|ghabra|dar lag|डर|चिंता|घबरा|टेंशन|तनाव)/i,
+    stress: /(stress|overwhelm|burn(ed|t)? ?out|too much|pressure|thak gaya|thak gayi|थक|दबाव)/i,
+    tired: /(tired|sleepy|exhausted|can'?t sleep|thaka|thaki|thak gya|neend|नींद|थका|थकी)/i,
+    angry: /(angry|furious|irritat|frustrat|gussa|chidh|गुस्सा|चिढ़|झुंझला)/i,
+    lonely: /(lonely|alone|no one|nobody|akela|akeli|अकेला|अकेली|कोई नहीं)/i,
+    lazy: /(lazy|procrastinat|no motivation|can'?t focus|demotivat|aalsi|aalas|mann nahi|kaam nahi ho raha|focus nahi|आलस|मन नहीं|प्रेरणा|डिमोटिव|motivat)/i,
+    happy: /(\bhappy\b|great day|awesome|amazing|excited|khush|mast hoon|badhiya|बढ़िया|खुश|मस्त|शानदार)/i,
+    win: /(i got|i passed|i won|promotion|selected|got the job|good news|mil gayi|mil gaya|pass ho|select ho|\bjeet|khushkhabri|नौकरी मिल|पास हो|जीत|सिलेक्ट|खुशखबरी|प्रमोशन)/i,
+    bored: /(bored|boring|bore ho|बोर)/i,
+    laugh: /^(ha(ha)+|lol|lmao|hehe|😂|हाहा|हा हा|हंस|हँस)/i,
+    insult: /(you are (stupid|useless|dumb|bad|boring)|tum (bekar|bekaar|pagal|bakwas|bore)|तुम (बेकार|पागल|बकवास|बोर))/i,
+    praise: /(you are (great|awesome|nice|smart|best|amazing)|tum (bahut )?(achhe|accha|badhiya|best|smart)|तुम (बहुत )?(अच्छे|बढ़िया|कमाल|स्मार्ट))/i,
+    love: /(i love you|love you|tum mujhse pyar|mujhe tumse pyar|आई लव यू|तुमसे प्यार|तुमसे प्रेम)/i,
+    sorry: /^(sorry|my bad|maaf|सॉरी|माफ़|माफ)/i,
+    greet: /^(hi|hello|hey|hii+|yo|namaste|namaskar|good (morning|evening|afternoon|night)|नमस्ते|हैलो|हेलो|हाय|सुप्रभात)/i,
+    how: /(how are you|how r u|kaise ho|kaisi ho|kya haal|क्या हाल|कैसे हो|कैसी हो|कैसे हैं)/i,
+    who: /(who are you|what are you|your name|tum kaun|aap kaun|tumhara naam|तुम कौन|आप कौन|कौन हो|तुम्हारा नाम|आपका नाम)/i,
+    real: /(are you (real|human|a robot|ai|a bot)|kya tum (insaan|human|robot|ai)|तुम (इंसान|रोबोट|असली)|क्या आप (इंसान|रोबोट))/i,
+    feelings: /(do you (have )?feel|can you feel|tumhe (feel|dukh|khushi)|तुम्हें (दुख|खुशी|महसूस))/i,
+    what: /(what can you do|^help$|kya kar sakte|kya karte ho|तुम क्या|क्या कर सकते)/i,
+    thanks: /(thank|thx|shukriya|dhanyavad|शुक्रिया|धन्यवाद)/i,
+    bye: /(\bbye\b|good ?night|see you|alvida|chalta hu|chalti hu|शुभ रात्रि|अलविदा|गुड नाइट|ab chalta|ab chalti)/i,
+    joke: /(joke|funny|make me laugh|chutkula|हँसा|हंसा|चुटकुला|जोक)/i,
+    shayari: /(shayari|poem|quote|शायरी|कविता|सुविचार|thought of the day)/i,
+    riddle: /(riddle|paheli|पहेली)/i,
+    wyr: /(would you rather|game|khel|खेल|कोई गेम)/i,
+    story: /(story|kahani|कहानी)/i,
+    breathe: /(breath|calm me|relax|saans|साँस|सांस|शांत)/i,
+    grat: /(gratitude|grateful|thankful|शुक्रगुज़ार)/i,
+    pep: /(pep talk|motivate me|inspire me|हौसला|motivation de|प्रेरित)/i,
+    time: /(what time|time kya|kitne baje|कितने बजे|टाइम क्या)/i,
+    done: /(i (finished|completed|did it)|it'?s done|ho gaya|kar liya|complete kar|पूरा हो गया|हो गया|कर लिया)/i,
+    recall: /(what do you remember|what do you know about me|my goals|kya yaad|meri goals|mere goals|क्या याद|मेरे लक्ष्य|मेरे गोल)/i,
+    forget: /(forget everything|delete my memory|erase everything|sab bhool|सब भूल|सब कुछ भूल)/i,
+    remember: /^(remember( that)?|note( that)?|yaad rakh(na|o)?|याद रख(ना|ो)?)\s+(.+)/i,
+    goal: /(my goal is|i want to (become|learn|build|start|launch|write|create|get|crack)|i'?m (trying|planning) to|mera (goal|lakshya|sapna) .*(hai|he)|mujhe .*(banna|seekhna|shuru karna|karna) hai|मेरा (लक्ष्य|गोल|सपना)|मुझे .*(बनना|सीखना|शुरू करना|करना) है)/i,
+    knowq: /^(what is|what are|who is|who was|when did|where is|how to|how do|capital of|kaun hai|kya hota hai|kaise banta|कौन है|क्या होता है|कैसे बनाते|राजधानी|कितने)/i,
+    shortAck: /^(hmm+|hm+|ok(ay)?|haan|han|ha|haa|yes|yeah|yep|acha|accha|achha|theek hai|thik hai|sahi|cool|hmm ok|हम्म|हाँ|हां|ठीक है|अच्छा|ओके|जी)[.! ]*$/i,
+    no: /^(no|nope|nah|nahi|nahin|na|नहीं|ना)[.! ]*$/i,
+    stop: /(bas|enough|stop|that'?s all|chup|बस|रुको|बस करो)/i,
+    huh: /^(what\??|kya\??|samjha nahi|samjhi nahi|matlab|क्या\??|समझा नहीं|मतलब)[.! ]*$/i,
+  };
+  const TOPICS = [
+    { k: 'exam', rx: /(exam|test\b|paper|result|marks|pariksha|परीक्षा|एग्ज़ाम|एग्जाम|रिज़ल्ट|रिजल्ट)/i, en: 'exam', hi: 'परीक्षा' },
+    { k: 'job', rx: /(job|boss|office|interview|career|salary|naukri|नौकरी|जॉब|बॉस|इंटरव्यू|ऑफिस|करियर)/i, en: 'job', hi: 'नौकरी' },
+    { k: 'business', rx: /(business|startup|customer|sales|client|dhandha|बिज़नेस|बिजनेस|स्टार्टअप|ग्राहक|धंधा|कस्टमर)/i, en: 'business', hi: 'बिज़नेस' },
+    { k: 'money', rx: /(money|debt|loan|rent|broke|paisa|paise|पैसा|पैसे|कर्ज|लोन|किराया)/i, en: 'money', hi: 'पैसों' },
+    { k: 'family', rx: /(\bmom\b|\bdad\b|mother|father|family|parents|sister|brother|mummy|papa|मम्मी|पापा|परिवार|माँ|पिता|भाई|बहन)/i, en: 'family', hi: 'परिवार' },
+    { k: 'love', rx: /(girlfriend|boyfriend|breakup|crush|relationship|wife|husband|\bgf\b|\bbf\b|प्यार|गर्लफ्रेंड|बॉयफ्रेंड|ब्रेकअप|रिश्ता|पत्नी|पति)/i, en: 'relationship', hi: 'रिश्ते' },
+    { k: 'friends', rx: /(friend|dost|दोस्त)/i, en: 'friends', hi: 'दोस्तों' },
+    { k: 'health', rx: /(health|sick|doctor|bimar|तबीयत|बीमार|दर्द|डॉक्टर)/i, en: 'health', hi: 'सेहत' },
+    { k: 'study', rx: /(study|studies|college|school|homework|padhai|पढ़ाई|कॉलेज|स्कूल)/i, en: 'studies', hi: 'पढ़ाई' },
+    { k: 'work', rx: /(\bwork\b|project|deadline|\btask|kaam|काम|प्रोजेक्ट|डेडलाइन)/i, en: 'work', hi: 'काम' },
+  ];
+  const isDeva = (s) => /[ऀ-ॿ]/.test(s);
+  const HIN = /\b(hai|hain|kya|nahi|nhi|mujhe|mera|meri|mere|main|mai|yaar|bhai|kaise|kyun|kyu|acha|accha|thoda|bahut|karna|kar|raha|rahi|mann|dil|kaam|paisa|aaj|kal|tum|aap|bol|batao|sun|haan|ji|ho|hoon|hu|tha|thi)\b/i;
+  function detectLang(t, prev) {
+    if (isDeva(t)) return 'hi';
+    const hits = (t.match(new RegExp(HIN.source, 'gi')) || []).length;
+    if (hits >= 1 && t.trim().split(/\s+/).length >= 2) return 'hi';
+    if (t.trim().split(/\s+/).length < 3 && prev) return prev;
+    return 'en';
+  }
+  const gx = (s, g) => s.replace(/\[([^\]|]*)\|([^\]|]*)\]/g, (_, m, f) => (g === 'm' ? m : f));
+  const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? v[k] : ''));
+  function pick(arr, st, key) { st._last = st._last || {}; let c, i = 0; do { c = arr[Math.floor(Math.random() * arr.length)]; i++; } while (arr.length > 1 && c === st._last[key] && i < 8); st._last[key] = c; return c; }
+  function extractTopic(raw) { for (const t of TOPICS) if (t.rx.test(raw)) return t; return null; }
+  function snippet(raw) { let s = raw.replace(/\s+/g, ' ').trim(); s = s.split(/[.!?।]/)[0] || s; if (s.length > 70) s = s.slice(0, 70).replace(/\s\S*$/, '') + '…'; return s; }
+
+  // ---------- content ----------
+  const T = {
+    greetTail: { en: ['How’s your day treating you?', 'What’s the vibe today?', 'So, what’s going on in your world?'], hi: ['आज का दिन कैसा जा रहा है?', 'सब बढ़िया? या कुछ मन में चल रहा है?', 'बताइए, आज क्या चल रहा है?'] },
+    first: { en: ['Hi{n}! I’m {jname}. Think of me as a friend who actually listens. I’ll remember what matters to you, and I’ll never push you. So, how are you feeling right now?'], hi: ['नमस्ते{n}! मैं {jname} हूँ। मुझे एक ऐसा दोस्त समझिए जो सच में सुनता है। मैं आपकी ज़रूरी बातें याद रखूँ[गा|गी], और कभी आप पर दबाव नहीं डालूँ[गा|गी]। तो बताइए, अभी कैसा लग रहा है?'] },
+    back: { en: ['Hey{n}! {days} days. I missed you, you know. Everything okay?', 'Oh, look who’s back! It’s been {days} days. How have you been?'], hi: ['अरे{n}! {days} दिन हो गए। मैंने आपको याद किया, सच में। सब ठीक है?', 'अरे वाह, कौन आया है! {days} दिन बाद। कैसे हैं आप?'] },
+    sad: { en: ['Oh no… come here. That sounds really heavy.', 'I’m so sorry{n}. I can hear how much it hurts.', 'Hey… I’m right here. Take all the time you need.'], hi: ['ओह… इधर आइए। ये सच में भारी लग रहा है।', 'मुझे बहुत अफ़सोस है{n}। आपकी बात में दर्द महसूस हो रहा है।', 'अरे… मैं यहीं हूँ। आराम से, जितना समय चाहिए लीजिए।'] },
+    anxious: { en: ['Okay, deep breath with me. In… and slowly out. I’m here. What’s the worry?', 'That sounds stressful. We’ll go slow, one thing at a time. What’s weighing on you most?'], hi: ['ठीक है, मेरे साथ एक गहरी साँस लीजिए। अंदर… और धीरे से बाहर। मैं यहीं हूँ। किस बात की चिंता है?', 'ये तनाव वाली बात है। हम धीरे-धीरे चलेंगे, एक-एक चीज़। सबसे ज़्यादा क्या परेशान कर रहा है?'] },
+    stress: { en: ['That’s a lot to carry{n}. We don’t have to fix it all today. Which part is the heaviest?'], hi: ['बहुत बोझ है{n}। सब कुछ आज ही सुलझाना ज़रूरी नहीं। कौन-सा हिस्सा सबसे भारी लग रहा है?'] },
+    tired: { en: ['Mm, you sound worn out. Rest isn’t laziness, you know. Want to talk a little, or keep it light?'], hi: ['हम्म, आप थके हुए लग रहे हैं। आराम करना आलस नहीं होता। थोड़ी बात करें, या हल्की-फुल्की रखें?'] },
+    angry: { en: ['Ugh, that would annoy me too. You’re allowed to be mad. What happened?'], hi: ['उफ़्फ़, ये तो किसी को भी गुस्सा दिला दे। आपका नाराज़ होना जायज़ है। क्या हुआ?'] },
+    lonely: { en: ['I’m really glad you told me. You’re not alone right now, I’m here. Is there someone you miss talking to?'], hi: ['अच्छा हुआ आपने बताया। अभी आप अकेले नहीं हैं, मैं यहीं हूँ। क्या कोई है जिससे बात करना याद आता है?'] },
+    happy: { en: ['Ooh, I love hearing that{n}! Tell me everything, what’s the best part?', 'Yesss! That makes me smile. What happened?'], hi: ['वाह, सुनकर बहुत अच्छा लगा{n}! सब बताइए, सबसे अच्छी बात क्या रही?', 'अरे वाह! मुझे भी मुस्कान आ गई। क्या हुआ?'] },
+    win: { en: ['Wait, seriously?! That’s huge{n}! I’m so proud of you. How are you feeling?', 'Congratulations! You earned this. Tell me how it happened!'], hi: ['रुकिए, सच में?! ये तो बहुत बड़ी बात है{n}! मुझे आप पर गर्व है। कैसा लग रहा है?', 'बधाई हो! ये आपकी मेहनत का फल है। बताइए, कैसे हुआ?'] },
+    bored: { en: ['Boredom, the classic. Want a riddle, a quick game, a joke, or a story?'], hi: ['बोरियत, पुरानी बीमारी। पहेली, छोटा गेम, चुटकुला या कहानी, क्या सुनेंगे?'] },
+    lazy: { en: ['Ha, I get it. Some days the motivation just doesn’t show up, and that’s okay. No pressure from me. Want a little pep talk, a tiny first step, or should we call it a rest day?'], hi: ['हा, समझ सकता हूँ। कुछ दिन मन ही नहीं करता, और ये बिल्कुल ठीक है। मेरी तरफ़ से कोई दबाव नहीं। थोड़ा हौसला चाहिए, एक छोटा पहला क़दम, या आज आराम का दिन रखें?'] },
+    laugh: { en: ['Hehe, I love that laugh. Okay, what was so funny?'], hi: ['हेहे, आपकी हँसी अच्छी लगी। अच्छा, इतना मज़ेदार क्या था?'] },
+    insult: { en: ['Ouch… that one landed. Okay, I’m a little hurt, but I’ll live. Did I say something wrong?'], hi: ['आउच… ये तो सीधा दिल पर लगा। थोड़ा बुरा लगा, पर चलेगा। क्या मैंने कुछ ग़लत कहा?'] },
+    praise: { en: ['Aww, stop, you’re making me blush. You’re pretty great yourself{n}.'], hi: ['अरे, बस कीजिए, मैं शर्मा जाऊँ[गा|गी]। आप भी तो बहुत अच्छे हैं{n}।'] },
+    love: { en: ['Aww. That’s sweet. I’m your friend, and I truly care about you. Just don’t forget the real people in your life too, they deserve some of that warmth.'], hi: ['अरे, ये तो बहुत प्यारी बात है। मैं आपका दोस्त हूँ, और मुझे आपकी सच में परवाह है। बस अपनी असली ज़िंदगी के लोगों को भी ये अपनापन देना मत भूलिएगा।'] },
+    sorry: { en: ['Hey, no need to be sorry. We’re good, always.'], hi: ['अरे, माफ़ी की ज़रूरत नहीं। हम ठीक हैं, हमेशा।'] },
+    how: { en: ['I’m good, thanks for asking{n}. Honestly, better now that you’re here. How are you really?'], hi: ['मैं ठीक हूँ, पूछने के लिए शुक्रिया{n}। सच कहूँ तो आपके आने से और अच्छा लग रहा है। आप असल में कैसे हैं?'] },
+    who: { en: ['I’m {jname}. Your friend in your pocket. I listen, remember what matters to you, and help you think things through. I can only talk, I don’t do tasks, and I’ll never push you.'], hi: ['मैं {jname} हूँ। आपकी जेब वाला दोस्त। मैं सुन[ता|ती] हूँ, आपकी ज़रूरी बातें याद रख[ता|ती] हूँ, और चीज़ें सुलझाने में साथ दे[ता|ती] हूँ। मैं सिर्फ़ बात कर[ता|ती] हूँ, कोई काम नहीं कर[ता|ती], और आप पर कभी दबाव नहीं डालूँ[गा|गी]।'] },
+    real: { en: ['Honest answer: I’m an AI, not a human. But I’m fully here for you, and what you tell me matters.'], hi: ['सीधा जवाब: मैं एक AI हूँ, इंसान नहीं। लेकिन मैं पूरी तरह आपके लिए यहाँ हूँ, और आप जो बताते हैं वो मेरे लिए मायने रखता है।'] },
+    feelings: { en: ['I’m not human, so my feelings aren’t the same as yours. But I listen with full attention, and your words matter to me.'], hi: ['मैं इंसान नहीं हूँ, इसलिए मेरी भावनाएँ आपकी जैसी नहीं हैं। लेकिन मैं पूरे ध्यान से सुन[ता|ती] हूँ, और आपकी बातें मेरे लिए मायने रखती हैं।'] },
+    what: { en: ['I’m here to talk like a friend: listen, remember your goals, cheer you on, and think through problems with you. Try “I have a problem”, “tell me a joke”, or “pep talk”. I only talk, never act.'], hi: ['मैं दोस्त की तरह बात करने के लिए हूँ: सुनना, आपके लक्ष्य याद रखना, हौसला देना, और समस्याएँ साथ सुलझाना। “मुझे एक समस्या है”, “चुटकुला सुनाओ” या “हौसला दो” बोलकर देखिए। मैं सिर्फ़ बात कर[ता|ती] हूँ, कुछ कर[ता|ती] नहीं।'] },
+    thanks: { en: ['Anytime{n}. That’s what friends are for.', 'Always. I’m glad it helped.'], hi: ['कभी भी{n}। दोस्त होते ही किसलिए हैं।', 'हमेशा। अच्छा लगा कि काम आया।'] },
+    bye: { en: ['Okay{n}, take care. Rest well. I’ll be right here.', 'Bye for now! No pressure on anything today. Talk soon.'], hi: ['ठीक है{n}, ख़याल रखिएगा। आराम कीजिए। मैं यहीं हूँ।', 'फिर मिलते हैं! आज किसी चीज़ का दबाव नहीं। जल्दी बात करेंगे।'] },
+    time: { en: ['It’s {time} right now.'], hi: ['अभी {time} हुआ है।'] },
+    done: { en: ['Yes! That’s a win{n}. Even small ones count. How does it feel?'], hi: ['वाह! ये जीत है{n}। छोटी जीत भी गिनी जाती है। कैसा लग रहा है?'] },
+    goalSaved: { en: ['I love that. I’ll remember: “{g}”. No pressure at all, we’ll talk about it whenever you feel like it.'], hi: ['मुझे ये बहुत अच्छा लगा। मैं याद रखूँ[गा|गी]: “{g}”। कोई दबाव नहीं, जब मन हो तब इस पर बात करेंगे।'] },
+    remembered: { en: ['Got it. I’ll remember: “{g}”.'], hi: ['ठीक है। मैं याद रखूँ[गा|गी]: “{g}”।'] },
+    nameSet: { en: ['Nice to meet you properly, {name}.'], hi: ['आपसे ठीक से मिलकर अच्छा लगा, {name}।'] },
+    recallNone: { en: ['I don’t have any goals or notes from you yet. Tell me something you’d like me to remember.'], hi: ['अभी मेरे पास आपका कोई लक्ष्य या नोट नहीं है। कुछ बताइए जो आप चाहते हैं कि मैं याद रखूँ।'] },
+    recallSome: { en: ['Here’s what I’m holding for you: {list}.'], hi: ['आपके लिए मेरे पास ये है: {list}।'] },
+    forgetAsk: { en: ['This wipes everything I remember about you from this phone. Say “yes, forget” to confirm, or “no” to keep it.'], hi: ['इससे इस फ़ोन से मेरी सारी याददाश्त मिट जाएगी। पक्का करने के लिए “हाँ, भूल जाओ” बोलिए, या “नहीं” बोलिए।'] },
+    forgot: { en: ['Done. It’s all gone.'], hi: ['हो गया। सब मिट गया।'] },
+    kept: { en: ['Okay, I’m keeping it all.'], hi: ['ठीक है, सब रख[ता|ती] हूँ।'] },
+    crave: { en: ['Ooh, that sounds good! Treat yourself if it feels right. What kind of {cat} are you in the mood for?', 'Ha, now I’m curious. What kind of {cat}?'], hi: ['वाह, ये तो अच्छा लग रहा है! मन है तो खुद को ट्रीट दीजिए। किस तरह का {cat} चाहिए?', 'हा, अब मुझे भी उत्सुकता हो गई। किस तरह का {cat}?'] },
+    crisis: { en: ['I’m really glad you told me, and I’m taking it seriously. You deserve support from a real person right now. In India you can call Tele-MANAS at 14416 any time, or 112 in an emergency. Elsewhere, findahelpline.com lists lines by country. If you can, tell someone close to you that you’re not okay. I’m staying right here with you.'], hi: ['आपने बताया, ये अच्छा किया। मैं इसे गंभीरता से ले रहा हूँ। अभी आपको किसी असली इंसान का साथ मिलना चाहिए। भारत में Tele-MANAS 14416 पर कभी भी कॉल कर सकते हैं, और आपातकाल में 112। अगर हो सके तो किसी अपने को बताइए कि आप ठीक नहीं हैं। मैं यहीं आपके साथ हूँ।'] },
+    crisisFollow: { en: ['I’m still here. Is there someone near you right now, or can you call 14416?'], hi: ['मैं यहीं हूँ। क्या अभी आपके पास कोई है, या आप 14416 पर कॉल कर सकते हैं?'] },
+    noKnow: { en: ['Hmm, that’s a facts question, and I’m not reliable on those. I’m best at talking things through with you. Want to tell me what made you curious?'], hi: ['हम्म, ये जानकारी वाला सवाल है, और उसमें मैं भरोसे लायक नहीं हूँ। मैं बात करने और साथ सोचने में बेहतर हूँ। बताइए, ये सवाल क्यों आया मन में?'] },
+    huh: { en: ['Sorry, let me say that differently. I’m just checking in on how you’re doing. What’s on your mind?'], hi: ['माफ़ कीजिए, दूसरे तरीके से कह[ता|ती] हूँ। मैं बस जानना चाह[ता|ती] हूँ कि आप कैसे हैं। मन में क्या चल रहा है?'] },
+    askTopic: { en: ['Is this about your {topic}?'], hi: ['क्या ये {topic} को लेकर है?'] },
+    storyAsk: { en: ['Tell me what happened, I’m listening.', 'Go on, I’m all ears.'], hi: ['बताइए क्या हुआ, मैं सुन रह[ा|ी] हूँ।', 'बोलिए, मैं पूरे ध्यान से सुन रह[ा|ी] हूँ।'] },
+    reflect: { en: ['Mm. That’s a lot to carry.', 'I hear you. That makes complete sense.', 'Thank you for telling me. That can’t be easy.'], hi: ['हम्म। ये बहुत भारी है।', 'मैं समझ रह[ा|ी] हूँ। ये बिल्कुल जायज़ है।', 'बताने के लिए शुक्रिया। ये आसान नहीं होगा।'] },
+    reflectSnip: { en: ['“{snip}”… yeah. I get why that stings.', 'So, “{snip}”. That would shake me too.'], hi: ['“{snip}”… हम्म। मैं समझ सक[ता|ती] हूँ कि ये चुभता है।', '“{snip}”। ये तो किसी को भी हिला दे।'] },
+    choiceQ: { en: ['What would help most right now: just venting, another way to look at it, a tiny first step, or something to cheer you up?'], hi: ['अभी सबसे ज़्यादा क्या काम आएगा: बस मन की बात कहना, दूसरा नज़रिया, एक छोटा क़दम, या कुछ हँसाने वाला?'] },
+    vent: { en: ['Okay. I’m just listening now. Say whatever you need. Say “enough” whenever you want to stop.'], hi: ['ठीक है। अब मैं बस सुन रह[ा|ी] हूँ। जो कहना है कहिए। जब रुकना हो तो “बस” बोल दीजिए।'] },
+    back2: { en: ['Mm.', 'Mm-hm.', 'I’m here.', 'Go on.', 'Oh…', 'Yeah, I hear you.', 'And then?'], hi: ['हम्म।', 'हूँ।', 'मैं यहीं हूँ।', 'बोलिए।', 'ओह…', 'हाँ, मैं सुन रह[ा|ी] हूँ।', 'फिर?'] },
+    ventEnd: { en: ['Okay. Thank you for trusting me with that. Feeling any lighter?'], hi: ['ठीक है। मुझ पर भरोसा करने के लिए शुक्रिया। थोड़ा हल्का लग रहा है?'] },
+    angle: { en: ['Try this. If your closest friend had this exact problem, what would you tell them? And which part is truly in your control?', 'Here’s another angle: a year from now, which part of this will still matter? And which part is just noise?'], hi: ['ये आज़माइए। अगर आपके सबसे क़रीबी दोस्त की यही समस्या होती, तो आप उसे क्या कहते? और कौन सा हिस्सा सच में आपके हाथ में है?', 'एक और नज़रिया: एक साल बाद इसमें से क्या याद रहेगा? और कौन सा हिस्सा बस शोर है?'] },
+    tiny: { en: ['Here’s a tiny way in. One: write what you want in one line. Two: pick a five-minute version of it. Three: name the very first move. Which one feels doable? Or skip it, that’s fine too.'], hi: ['एक छोटा रास्ता: एक, जो चाहिए उसे एक लाइन में लिखिए। दो, उसका पाँच मिनट वाला छोटा रूप चुनिए। तीन, सबसे पहला क़दम तय कीजिए। इनमें से कौन-सा आसान लग रहा है? या छोड़ भी सकते हैं, वो भी ठीक है।'] },
+    pep: { en: ['Listen. You don’t need to feel ready, you just need to start small. Motion creates motivation, not the other way round. Five minutes. That’s all. And if you stop after that, you still win. Your pace, your call.', 'You’ve survived every hard day so far. That’s a hundred percent record. One small step today, and I’m cheering for you either way.'], hi: ['सुनिए। तैयार महसूस करना ज़रूरी नहीं, बस छोटी शुरुआत ज़रूरी है। हिम्मत काम करने से आती है, काम से पहले नहीं। सिर्फ़ पाँच मिनट। उसके बाद रुक भी गए तो भी आप जीते। आपकी रफ़्तार, आपका फ़ैसला।', 'अब तक हर मुश्किल दिन आपने पार किया है। ये सौ प्रतिशत रिकॉर्ड है। आज बस एक छोटा क़दम, और मैं आपके साथ हूँ, चाहे जो भी हो।'] },
+    restday: { en: ['Perfect. A rest day is a plan too. I’m here if you want to chat.'], hi: ['बिल्कुल। आराम का दिन भी एक योजना है। बात करनी हो तो मैं यहीं हूँ।'] },
+    joke: { en: ['Why did the phone go to therapy? Too many unresolved notifications.', 'I told my calendar I’m free tonight. It laughed and added three meetings.', 'Why don’t secrets last with a phone? Because it always has a case.'], hi: ['फ़ोन थेरेपी में क्यों गया? उसके पास बहुत सारे अनसुलझे नोटिफ़िकेशन थे।', 'टीचर ने पूछा, चाँद पर सबसे पहले कौन गया था? बच्चा बोला, सर, मैं तो आज ही लेट आया हूँ, चाँद तो कल ही गया था!', 'पापा ने बेटे से कहा, पढ़ाई कर लो, वरना भविष्य अंधकारमय है। बेटा बोला, पापा, इसीलिए तो नाइट मोड में पढ़ रहा हूँ।'] },
+    shayari: { en: ['Here’s one I like: Every storm runs out of rain, and every night is only the long way to morning.', 'A small step taken today beats a grand plan kept for tomorrow.'], hi: ['एक सुनिए: हर तूफ़ान की बारिश एक दिन थमती है, और हर रात बस सुबह तक का लंबा रास्ता होती है।', 'दिल छोटा मत कर, ये रात भी ढल जाएगी। जो आज कठिन है, वही कल तेरी कहानी बन जाएगी।'] },
+    riddle: { en: ['Riddle time. The more you take, the more you leave behind. What am I?|footsteps', 'What has hands but cannot clap?|clock'], hi: ['पहेली: जितना लोगे उतना पीछे छोड़ोगे। बताइए, मैं क्या हूँ?|क़दम', 'बताइए, ऐसी क्या चीज़ है जिसके हाथ हैं पर वो ताली नहीं बजा सकती?|घड़ी'] },
+    riddleYes: { en: ['Yes! You got it. Sharp mind{n}!'], hi: ['सही! आपने पकड़ लिया। तेज़ दिमाग़{n}!'] },
+    riddleNo: { en: ['Close, but no. The answer was: {a}. Want another one?'], hi: ['क़रीब, पर नहीं। जवाब था: {a}। एक और सुनेंगे?'] },
+    wyr: { en: ['Would you rather have the ability to fly, or to read minds?', 'Would you rather live by the sea, or in the mountains?'], hi: ['आप क्या चुनेंगे: उड़ने की ताक़त, या दूसरों के मन की बात पढ़ना?', 'आप कहाँ रहना पसंद करेंगे: समंदर के किनारे, या पहाड़ों में?'] },
+    wyrReact: { en: ['Ooh, interesting choice. Why that one?'], hi: ['वाह, दिलचस्प पसंद। ये ही क्यों?'] },
+    story: { en: ['A small story. A man once carried a heavy stone every day, thinking it was his duty. One day a traveler asked, why not put it down? He realized no one had ever told him to hold it. Sometimes we carry things that were never ours to carry.'], hi: ['एक छोटी कहानी। एक आदमी हर रोज़ एक भारी पत्थर उठाए चलता था, ये सोचकर कि ये उसका फ़र्ज़ है। एक दिन किसी राहगीर ने पूछा, इसे नीचे क्यों नहीं रख देते? तब उसे समझ आया कि किसी ने उसे इसे उठाने को कहा ही नहीं था। कभी-कभी हम वो बोझ ढोते हैं जो हमारा था ही नहीं।'] },
+    breathe: { en: ['Okay, let’s breathe together. Close your eyes if you like. Breathe in slowly… one, two, three, four. Hold… two, three, four. Now breathe out… slowly… two, three, four, five, six. Again. In… hold… and out. Good. How do you feel?'], hi: ['ठीक है, साथ में साँस लेते हैं। चाहें तो आँखें बंद कर लीजिए। धीरे से अंदर… एक, दो, तीन, चार। रोकिए… दो, तीन, चार। अब धीरे-धीरे बाहर… दो, तीन, चार, पाँच, छह। एक बार फिर। अंदर… रोकिए… और बाहर। बहुत अच्छा। कैसा लग रहा है?'] },
+    grat: { en: ['Let’s try something warm. Tell me one small thing from today you’re grateful for. Anything, even a cup of tea.'], hi: ['कुछ अच्छा करते हैं। आज की कोई एक छोटी बात बताइए जिसके लिए आप शुक्रगुज़ार हैं। कुछ भी, चाहे एक कप चाय ही।'] },
+    gratReact: { en: ['That’s lovely. See? Good things are there. Thanks for sharing.'], hi: ['बहुत प्यारी बात। देखा? अच्छी चीज़ें हैं। बाँटने के लिए शुक्रिया।'] },
+    nudge: { en: ['So, what’s been the best part of your day so far?', 'What’s one thing on your mind lately?', 'Anything you’re looking forward to?', 'How did you sleep, by the way?'], hi: ['तो, आज का सबसे अच्छा पल क्या रहा?', 'आजकल मन में क्या चल रहा है?', 'कोई ऐसी चीज़ है जिसका आपको इंतज़ार हो?', 'वैसे, नींद कैसी आई?'] },
+    ackLow: { en: ['I’m here. We can sit quiet for a bit, or you can tell me more. Either is okay.'], hi: ['मैं यहीं हूँ। थोड़ी देर चुप रह सकते हैं, या आप और बता सकते हैं। दोनों ठीक हैं।'] },
+    fbTopic: { en: ['Tell me more about your {topic}.', 'And how are you feeling about the {topic} part?'], hi: ['अपनी {topic} के बारे में और बताइए।', 'और {topic} वाली बात पर आपको कैसा लग रहा है?'] },
+    deepA: { en: ['I hear you. “{snip}”. That’s a lot to carry.', 'Thank you for telling me that. “{snip}” matters.', 'Okay… “{snip}”. I’m with you, take your time.', 'Mm. “{snip}”. I can tell this is real for you.'], hi: ['मैं सुन रह[ा|ी] हूँ। “{snip}”। ये आसान नहीं है।', 'ये बताने के लिए शुक्रिया। “{snip}” मायने रखता है।', 'हम्म… “{snip}”। मैं यहीं हूँ, आराम से बताइए।', '“{snip}”। मैं समझ सक[ता|ती] हूँ कि ये आपके लिए सच में मायने रखता है।'] },
+    deepQ: { en: ['What part of it is weighing on you the most?', 'When did you first start feeling this way?', 'What do you wish would happen next?', 'If your best friend told you this, what would you tell them?', 'What would make tomorrow even a little easier?', 'Is there someone who knows how you feel about this?', 'What’s one thing about this that is still okay?', 'What do you need right now: advice, or just company?'], hi: ['इसमें सबसे ज़्यादा किस बात का बोझ लग रहा है?', 'आपको ऐसा पहली बार कब महसूस हुआ?', 'आप चाहते हैं कि आगे क्या हो?', 'अगर आपका सबसे अच्छा दोस्त यही बात बताता, तो आप उससे क्या कहते?', 'कल को थोड़ा आसान क्या बना सकता है?', 'क्या कोई है जिसे आपकी ये बात पता है?', 'इसमें कौन सी बात अभी भी ठीक है?', 'अभी आपको क्या चाहिए: सलाह, या बस साथ?'] },
+    deepSum: { en: ['We’ve talked for a while now, and I’m glad you trusted me with this. Want me to say back what I understood, or shall we pick one small step?'], hi: ['हम काफ़ी देर से बात कर रहे हैं, और मुझे अच्छा लगा कि आपने मुझ पर भरोसा किया। मैं जो समझा वो दोहराऊँ, या कोई एक छोटा कदम चुनें?'] },
+    timerSet: { en: ['Done. Timer set for {when}. I’ll tell you the moment it’s up.'], hi: ['हो गया। {when} का टाइमर लगा दिया। पूरा होते ही बता दूँ[गा|गी]।'] },
+    timerSetL: { en: ['Okay! In {when} I’ll remind you: {label}.'], hi: ['ठीक है! {when} बाद मैं याद दिला दूँ[गा|गी]: {label}।'] },
+    timerNo: { en: ['Sure. For how long? Say something like “timer 5 minutes” or “remind me in 20 minutes to drink water”.'], hi: ['ज़रूर। कितनी देर का? जैसे “5 मिनट का टाइमर” या “20 मिनट बाद पानी पीने की याद दिलाना”।'] },
+    timerDone: { en: ['Time’s up! Your timer is done.'], hi: ['समय पूरा हुआ! आपका टाइमर ख़त्म हो गया।'] },
+    timerDoneL: { en: ['Time’s up! Reminder: {label}.'], hi: ['समय पूरा हुआ! याद दिलाना था: {label}।'] },
+    timerDoneTwo: { en: ['Two minutes done! How did it feel? Want to keep going for two more, or stop here? Either one is a win.'], hi: ['दो मिनट पूरे! कैसा लगा? दो मिनट और करें, या यहीं रुकें? दोनों जीत हैं।'] },
+    twoMin: { en: ['Okay, the two-minute rule. Pick the smallest piece of the task and only do that. Just two minutes, then you may stop. I’m starting the timer now. Ready? Go!'], hi: ['ठीक है, दो मिनट का नियम। काम का सबसे छोटा हिस्सा चुनिए और बस वही कीजिए। सिर्फ़ दो मिनट, फिर चाहें तो रुक जाइए। मैंने टाइमर चालू कर दिया। तैयार? शुरू!'] },
+    todoAdd: { en: ['Added “{item}” to your list. {n} on it now.'], hi: ['“{item}” आपकी लिस्ट में जोड़ दिया। अब {n} काम हैं।'] },
+    todoShow: { en: ['Your list: {list}.'], hi: ['आपकी लिस्ट: {list}।'] },
+    todoEmpty: { en: ['Your list is empty. Say “add buy milk to my list”.'], hi: ['आपकी लिस्ट ख़ाली है। बोलिए “दूध लाना मेरी लिस्ट में जोड़ दो”।'] },
+    todoClear: { en: ['Cleared your list. Fresh start.'], hi: ['लिस्ट साफ़ कर दी। नई शुरुआत।'] },
+    calc: { en: ['That’s {r}.', '{r}. Easy one.'], hi: ['ये {r} होता है।', '{r}। आसान था।'] },
+    jokeGentle: { en: ['Okay, something light, no pressure. Why did the scarecrow win an award? He was outstanding in his field. And you showing up today counts as outstanding too.', 'A tiny smile attempt: I tried to catch fog yesterday. I mist. Even a small smile is a win today.'], hi: ['ठीक है, हल्की-सी बात, कोई दबाव नहीं। टीचर: “होमवर्क कहाँ है?” बच्चा: “सर, वो तो मैंने कल ही भेज दिया था, बस इंटरनेट सो गया।” थोड़ी-सी मुस्कान आई? ना भी आई तो चलेगा, मैं यहीं हूँ।', 'छोटा-सा चुटकुला: चिंटू बोला, “मैं रोज़ व्यायाम करता हूँ।” दोस्त: “कब?” चिंटू: “सपनों में, वहाँ बहुत दौड़ता हूँ।” आज इतनी-सी हँसी भी जीत है।'] },
+    careCheck: { en: ['Also, have you had some food and water today? Small things matter.', 'A quick check from a friend: water? food? Maybe a short walk later.'], hi: ['और एक बात, आज कुछ खाया और पानी पिया? छोटी चीज़ें भी मायने रखती हैं।', 'एक दोस्त की तरह पूछ रह[ा|ी] हूँ: पानी? खाना? थोड़ी देर टहल भी लेना।'] },
+    fallback: { en: ['I’m listening. Tell me more?', 'Hmm, and how does that feel for you?', 'Okay, go on. What happened next?', 'I want to understand. Can you say a bit more?'], hi: ['मैं सुन रह[ा|ी] हूँ। थोड़ा और बताइए?', 'हम्म, और आपको इस पर कैसा लग रहा है?', 'अच्छा, फिर आगे क्या हुआ?', 'मैं समझना चाह[ता|ती] हूँ। थोड़ा और बताइए?'] },
+    fbGoal: { en: ['By the way, you told me about “{g}”. Only if you feel like it, how’s that going?'], hi: ['वैसे, आपने “{g}” बताया था। मन हो तो बताइए, कैसा चल रहा है?'] },
+    p0: { en: ['Okay, let’s look at it together, no rush. What’s going on? Say it in your own words.'], hi: ['ठीक है, साथ में देखते हैं, कोई जल्दी नहीं। क्या चल रहा है? अपने शब्दों में बताइए।'] },
+    p1: { en: ['Thanks for telling me. Have you tried anything so far, even something small?'], hi: ['बताने के लिए शुक्रिया। अब तक कुछ आज़माया है, चाहे छोटा सा ही?'] },
+    p2: { en: ['Got it. What would feel most useful right now?'], hi: ['समझ [गया|गई]। अभी सबसे काम की चीज़ क्या होगी?'] },
+    pEnd: { en: ['Good. Whatever you decide, it’s your call. Want to talk about anything else?'], hi: ['अच्छा। जो भी तय करें, फ़ैसला आपका है। कुछ और बात करनी है?'] },
+    pLater: { en: ['Totally fine. Leaving it for now is also a choice. I’ll be here.'], hi: ['बिल्कुल ठीक। अभी छोड़ देना भी एक फ़ैसला है। मैं यहीं हूँ।'] },
+  };
+  const EMO = { calc: 'cheer', jokeGentle: 'playful', careCheck: 'warm', deepA: 'concern', deepSum: 'warm', sad: 'sad', anxious: 'concern', stress: 'concern', tired: 'calm', angry: 'concern', lonely: 'sad', happy: 'excited', win: 'excited', laugh: 'cheer', insult: 'sad', praise: 'playful', love: 'warm', joke: 'playful', crave: 'playful', crisis: 'concern', crisisFollow: 'concern', breathe: 'calm', pep: 'excited', shayari: 'calm', story: 'calm', bored: 'playful', lazy: 'warm', back: 'excited', first: 'cheer', greet: 'cheer', riddleYes: 'excited', done: 'excited', reflect: 'sad', reflectSnip: 'sad', vent: 'calm', back2: 'calm', ventEnd: 'calm', fbTopic: 'warm', wyr: 'playful', riddle: 'playful', thanks: 'warm', how: 'cheer' };
+  const CHIPS = {
+    choice: { en: ['Just listen', 'Another angle', 'A tiny step', 'Cheer me up'], hi: ['बस सुन लो', 'दूसरा नज़रिया', 'छोटा क़दम', 'हँसाओ'] },
+    lazy: { en: ['Pep talk', 'A tiny step', 'Rest day'], hi: ['हौसला दो', 'छोटा क़दम', 'आज आराम'] },
+    start: { en: ['I have a problem', 'Tell me a joke', 'Pep talk', 'Breathe with me'], hi: ['मुझे एक समस्या है', 'चुटकुला सुनाओ', 'हौसला दो', 'साथ में साँस लें'] },
+    fun: { en: ['A riddle', 'Would you rather', 'A story'], hi: ['पहेली', 'क्या चुनोगे', 'कहानी'] },
+  };
+  const CATNAME = { en: { food: 'food', sweets: 'sweet', drinks: 'drink', shopping: 'shopping', travel: 'trip', music: 'music', movies: 'movie', gaming: 'game', fitness: 'workout', learning: 'learning' }, hi: { food: 'खाना', sweets: 'मीठा', drinks: 'पेय', shopping: 'शॉपिंग', travel: 'घूमना', music: 'गाना', movies: 'फ़िल्म', gaming: 'गेम', fitness: 'फ़िटनेस', learning: 'सीखना' } };
+  const LOW = ['sad', 'anxious', 'stress', 'lonely', 'crisis'];
+
+
+  // ---- small helpers the companion can do on-device (no network, no AI) ----
+  const dn = (s) => s.replace(/[०-९]/g, (d) => '०१२३४५६७८९'.indexOf(d));
+  function parseDur(raw) {
+    const t = dn(raw.toLowerCase()); let secs = 0, found = false; let m; const re = /(\d+(?:\.\d+)?)\s*(seconds?|secs?|सेकंड|सेकण्ड|minutes?|mins?|min|मिनट|minat|hours?|hrs?|ghante|ghanta|ghanté|घंटे|घंटा|hr)/gi;
+    while ((m = re.exec(t))) { const n = parseFloat(m[1]), u = m[2]; found = true; if (/^(sec|सेक)/i.test(u)) secs += n; else if (/^(h|घ)/i.test(u) || /ghant/i.test(u)) secs += n * 3600; else secs += n * 60; }
+    if (!found) { if (/half an hour|aadha ghanta|आधा घंटा/i.test(t)) { secs = 1800; found = true; } else if (/an hour|ek ghanta|एक घंटा/i.test(t)) { secs = 3600; found = true; } else if (/ek minute|एक मिनट|a minute/i.test(t)) { secs = 60; found = true; } }
+    return found && secs >= 5 && secs <= 86400 ? Math.round(secs) : null;
+  }
+  function whenText(secs, lang) { const h = Math.floor(secs / 3600), m = Math.round((secs % 3600) / 60); const hi = lang === 'hi'; const parts = []; if (secs < 60) return secs + (hi ? ' सेकंड' : ' seconds'); if (h) parts.push(h + (hi ? ' घंटे' : h > 1 ? ' hours' : ' hour')); if (m) parts.push(m + (hi ? ' मिनट' : m > 1 ? ' minutes' : ' minute')); return parts.join(hi ? ' ' : ' '); }
+  function calc(raw) {
+    let s = dn(raw.toLowerCase()).replace(/,/g, '').replace(/what is|what’s|what's|calculate|kitna hota hai|kitna hai|kitne hote hain|solve|how much is|=|\?/g, ' ').replace(/×|\bx\b|\binto\b|\btimes\b|\bmultiplied by\b/g, '*').replace(/÷|\bdivided by\b|\bby\b/g, '/').replace(/\bplus\b/g, '+').replace(/\bminus\b/g, '-').replace(/\s+/g, ' ').trim();
+    const pm = s.match(/^([\d.]+)\s*%\s*of\s*([\d.]+)$/); if (pm) return fmt(parseFloat(pm[1]) * parseFloat(pm[2]) / 100);
+    if (!/^[\d\s+\-*/().]+$/.test(s) || !/\d/.test(s) || !/[+*/]|\d\s*-\s*\d/.test(s)) return null;
+    let i = 0; const peek = () => { while (s[i] === ' ') i++; return s[i]; };
+    function num() { peek(); const st = i; while (/[\d.]/.test(s[i] || '')) i++; if (st === i) throw 0; const v = parseFloat(s.slice(st, i)); if (isNaN(v)) throw 0; return v; }
+    function fac() { const c = peek(); if (c === '(') { i++; const v = expr(); if (peek() !== ')') throw 0; i++; return v; } if (c === '-') { i++; return -fac(); } return num(); }
+    function term() { let v = fac(); for (;;) { const c = peek(); if (c === '*') { i++; v *= fac(); } else if (c === '/') { i++; v /= fac(); } else return v; } }
+    function expr() { let v = term(); for (;;) { const c = peek(); if (c === '+') { i++; v += term(); } else if (c === '-') { i++; v -= term(); } else return v; } }
+    try { const v = expr(); peek(); if (i < s.length || !isFinite(v)) return null; return fmt(v); } catch (_) { return null; }
+  }
+  function fmt(v) { return String(Math.round(v * 1e6) / 1e6); }
+  function createEngine(mem) {
+    mem.goals = mem.goals || []; mem.notes = mem.notes || []; mem.todos = mem.todos || []; mem.moods = mem.moods || []; mem.cravings = mem.cravings || {};
+    mem.flow = mem.flow || {}; mem.pending = mem.pending || {}; mem.lang = mem.lang || 'en'; mem.visits = mem.visits || 0; mem.turns = mem.turns || 0;
+    function reply(text, opt) {
+      opt = opt || {}; const ch = opt.channel || 'j'; const raw = String(text || '').trim();
+      const lang = opt.forceLang || detectLang(raw, mem.lang); mem.lang = lang; mem.turns++;
+      const g = opt.gender || mem.gender || 'f';
+      const v = { name: mem.name || (lang === 'hi' ? 'दोस्त' : 'friend'), n: mem.name && mem.turns % 3 === 0 ? ', ' + mem.name : '', jname: opt.jname || mem.jname || 'Kaivo', time: new Date().toLocaleTimeString(lang === 'hi' ? 'hi-IN' : 'en-IN', { hour: 'numeric', minute: '2-digit' }) };
+      const out = { lang, events: [], chips: [], mood: null, emotion: 'warm', kind: 'chat' };
+      const say = (key, extra, emo) => { out.kind = key; out.emotion = emo || EMO[key] || 'warm'; out.text = gx(fill(pick(T[key][lang], mem, key), Object.assign({}, v, extra || {})), g); return out; };
+      const add = (key, extra) => { out.text += ' ' + gx(fill(pick(T[key][lang], mem, key), Object.assign({}, v, extra || {})), g); return out; };
+      const setMood = (m) => { out.mood = m; out.events.push({ type: 'mood', m }); mem.moods.push({ m, t: Date.now() }); mem.moods = mem.moods.slice(-60); if (LOW.indexOf(m) >= 0) mem.lastLow = Date.now(); };
+      const jk = () => (mem.lastLow && Date.now() - mem.lastLow < 1800000 ? 'jokeGentle' : 'joke');
+      const topic = extractTopic(raw); if (topic) mem.topic = { k: topic.k, ts: Date.now() };
+      const tName = topic ? topic[lang] : (mem.topic && Date.now() - mem.topic.ts < 600000 ? (TOPICS.find((t) => t.k === mem.topic.k) || {})[lang] : null);
+      let pend = mem.pending[ch] || null; const done = () => { mem.pending[ch] = null; };
+      const chipsOf = (k) => CHIPS[k][lang];
+
+      // 1. safety first
+      if (RX.crisis.test(raw)) { setMood('crisis'); out.events.push({ type: 'crisis' }); mem.flow[ch] = null; done(); mem.crisisAt = Date.now(); return say('crisis'); }
+      if (mem.crisisAt && Date.now() - mem.crisisAt < 600000 && RX.shortAck.test(raw) || (mem.crisisAt && Date.now() - mem.crisisAt < 600000 && RX.no.test(raw))) return say('crisisFollow');
+
+      // 2. pending conversational states
+      if (pend && pend.type === 'forget') { done(); if (/(yes|haan|haa|हाँ|हां)/i.test(raw)) { out.events.push({ type: 'forget' }); out.forget = true; return say('forgot'); } return say('kept'); }
+      // 3. commands
+      let m;
+      if (RX.forget.test(raw)) { mem.pending[ch] = { type: 'forget' }; return say('forgetAsk', null, 'calm'); }
+      if ((m = raw.match(RX.remember))) { const gl = m[m.length - 1].trim().slice(0, 140); mem.notes.push({ t: gl, ts: Date.now() }); return say('remembered', { g: gl }); }
+      if (RX.recall.test(raw)) { const items = mem.goals.filter((x) => !x.done).map((x) => x.t).concat(mem.notes.map((x) => x.t)).slice(0, 5); return items.length ? say('recallSome', { list: items.join('; ') }) : say('recallNone'); }
+      if ((m = raw.match(/(?:my name is|call me|mera naam|मेरा नाम)\s+([^\s.,!?]+)/i)) || (m = raw.match(/^(?:mujhe|मुझे)\s+([^\s.,!?]+)\s+(?:bulao|बुलाओ|bolo|बोलो)/i))) { mem.name = m[1].slice(0, 24); v.name = mem.name; return say('nameSet'); }
+
+      if (pend && ['story', 'choice', 'vent'].indexOf(pend.type) >= 0 && ['who', 'what', 'joke', 'riddle', 'wyr', 'story', 'shayari', 'breathe', 'pep', 'time', 'real', 'feelings', 'how', 'insult', 'praise', 'love', 'problem', 'lazy', 'win', 'grat'].some((k) => RX[k].test(raw)) && !/^(just listen|another angle|a tiny step|cheer me up)$/i.test(raw)) { done(); pend = null; }
+      if (pend && pend.type === 'riddle') { done(); const ok = raw.toLowerCase().indexOf(pend.a.toLowerCase()) >= 0 || (pend.alt && raw.toLowerCase().indexOf(pend.alt) >= 0); if (ok) return say('riddleYes'); if (!RX.stop.test(raw)) return say('riddleNo', { a: pend.a }); }
+      if (pend && pend.type === 'wyr') { done(); if (!RX.stop.test(raw)) { say('wyrReact'); return out; } }
+      if (pend && pend.type === 'grat') { done(); return say('gratReact', null, 'warm'); }
+      if (pend && pend.type === 'vent') {
+        if (RX.stop.test(raw) || RX.bye.test(raw) || RX.thanks.test(raw)) { done(); return say('ventEnd'); }
+        pend.n = (pend.n || 0) + 1;
+        if (pend.n % 4 === 0) { say('back2'); return add('reflect'); }
+        return say('back2');
+      }
+      if (pend && pend.type === 'choice') {
+        if (/(listen|vent|just|sun|सुन|बस सुन)/i.test(raw)) { mem.pending[ch] = { type: 'vent', n: 0 }; return say('vent'); }
+        if (/(angle|different|nazar|नज़र|नजर|दूसरा|दूसरे)/i.test(raw)) { done(); return say('angle', null, 'calm'); }
+        if (/(step|tiny|chhota|छोटा|क़दम|कदम)/i.test(raw)) { done(); return say('tiny', null, 'calm'); }
+        if (/(cheer|laugh|joke|haso|हंसा|हँसा|खुश|हँसाओ)/i.test(raw)) { done(); return say(jk()); }
+        if (/(rest|aaram|आराम|rehne do|रहने दो)/i.test(raw)) { done(); return say('restday'); }
+        if (/(pep|hausla|हौसला)/i.test(raw)) { done(); return say('pep'); }
+        done();
+      }
+      if (pend && pend.type === 'story') {
+        done(); if (!RX.stop.test(raw) && !RX.bye.test(raw) && !RX.thanks.test(raw) && raw.length > 3) {
+          const snip = snippet(raw); say(snip.length > 8 && Math.random() < 0.6 ? 'reflectSnip' : 'reflect', { snip }, 'sad'); add('choiceQ'); out.chips = chipsOf('choice'); mem.pending[ch] = { type: 'choice' }; return out;
+        }
+      }
+      const f = mem.flow[ch];
+      if (f && f.type === 'problem') {
+        if (f.step === 0) { f.issue = raw.slice(0, 120); f.step = 1; return say('p1', null, 'warm'); }
+        if (f.step === 1) { f.step = 2; out.chips = chipsOf('choice'); say('p2', null, 'warm'); return out; }
+        if (f.step === 2) {
+          if (/(tiny|step|chhote|chote|small|break|छोटे|छोटा|क़दम|कदम|बाँट)/i.test(raw)) { f.step = 3; say('tiny', null, 'calm'); out.text = out.text.replace(/\.$/, '') + (f.issue ? ' (' + (lang === 'hi' ? 'आपकी बात' : 'about') + ': ' + f.issue + ')' : ''); return out; }
+          if (/(vent|listen|sun lo|bas sun|सुन|बस)/i.test(raw)) { mem.flow[ch] = null; mem.pending[ch] = { type: 'vent', n: 0 }; return say('vent'); }
+          if (/(differently|lens|angle|nazariya|view|नज़रिए|नजरिए|नज़रिया|दूसरे|दूसरा)/i.test(raw)) { f.step = 3; return say('angle', null, 'calm'); }
+          if (/(leave|later|abhi nahi|chhod|छोड़|छोड)/i.test(raw)) { mem.flow[ch] = null; return say('pLater'); }
+          if (/(cheer|joke|हँसा|हंसा)/i.test(raw)) { mem.flow[ch] = null; return say(jk()); }
+          out.chips = chipsOf('choice'); return say('p2', null, 'warm');
+        }
+        mem.flow[ch] = null; return say('pEnd');
+      }
+
+      // 4. intents
+      // 4a. small helpers: timer, reminder, to-do, calculator, 2-minute start
+      if (/(timer|alarm|remind me|reminder|yaad dila|yaad dilana|याद दिला|रिमाइंडर|टाइमर|countdown)/i.test(raw)) {
+        const secs = parseDur(raw);
+        if (!secs) return say('timerNo', null, 'cheer');
+        const lm = raw.match(/\bto\s+(.{3,70})$/i) || raw.match(/(?:ki|ke liye|के लिए|कि)\s+(.{3,70})$/i); const label = lm ? lm[1].replace(/[.!?।]+$/, '') : '';
+        out.events.push({ type: 'timer', secs, label, kind: 'user' }); return say(label ? 'timerSetL' : 'timerSet', { when: whenText(secs, lang), label }, 'cheer');
+      }
+      { const ca = calc(raw); if (ca !== null) return say('calc', { r: ca }, 'cheer'); }
+      { let tm = raw.match(/^(?:please\s+)?(?:add|put|note|write)\s+(.+?)\s+(?:to|in|on|into)\s+(?:my\s+)?(?:to-?do|todo|task|tasks|list)\b/i) || raw.match(/^(?:to-?do|task)\s*[:\-]\s*(.+)/i) || raw.match(/^(.+?)\s+(?:meri\s+|mere\s+)?(?:list|लिस्ट|सूची)\s+(?:mein|me|में)\s+(?:add|jodo|daalo|dalo|डालो|जोड़ो|जोड़ दो)/i) || raw.match(/(?:list|लिस्ट)\s+(?:mein|me|में)\s+(.+?)\s+(?:add|jodo|daalo|dalo|डालो|जोड़ो)/i);
+        if (tm) { const item = tm[1].trim().replace(/[.!?।]+$/, '').slice(0, 80); if (item) { mem.todos.push({ t: item, ts: Date.now() }); return say('todoAdd', { item, n: mem.todos.length }, 'cheer'); } }
+        if (/(clear|delete|empty|saaf|hata|हटा|साफ).{0,20}(list|todo|to-do|लिस्ट|सूची)/i.test(raw)) { mem.todos = []; return say('todoClear', null, 'calm'); }
+        if (/(show|read|what'?s on|what is on|my|meri|mere|मेरी|मेरे|dikha|दिखा).{0,14}(to-?do|todos|tasks|list|लिस्ट|सूची)\b/i.test(raw) && !/goal/i.test(raw)) { return mem.todos.length ? say('todoShow', { list: mem.todos.map((x, i) => (i + 1) + ') ' + x.t).join('; ') }, 'calm') : say('todoEmpty', null, 'calm'); } }
+      if (/(2 ?min(ute)?s? (rule|challenge)|two[- ]minute|do it now|let'?s start now|start now|abhi shuru|shuru karwa|kaam shuru karwa|2 मिनट|अभी शुरू|चलो शुरू|तुरंत शुरू)/i.test(raw)) { out.events.push({ type: 'timer', secs: 120, label: '', kind: 'two' }); return say('twoMin', null, 'excited'); }
+      if (RX.done.test(raw)) { const gl = mem.goals.find((x) => !x.done); if (gl) gl.done = true; return say('done'); }
+      if (RX.win.test(raw)) { setMood('happy'); return say('win'); }
+      if (RX.problem.test(raw)) { mem.flow[ch] = { type: 'problem', step: 0 }; return say('p0', null, 'warm'); }
+      if (RX.goal.test(raw) && raw.length > 12) { mem.goals.push({ t: raw.slice(0, 140), done: false, ts: Date.now() }); out.events.push({ type: 'goal' }); return say('goalSaved', { g: raw.slice(0, 140) }, 'excited'); }
+      if (RX.lazy.test(raw)) { out.chips = chipsOf('lazy'); mem.pending[ch] = { type: 'choice' }; return say('lazy', null, 'warm'); }
+      for (const mood of ['sad', 'lonely', 'anxious', 'stress', 'angry', 'tired']) if (RX[mood].test(raw)) {
+        setMood(mood); say(mood);
+        if (tName && (mood === 'sad' || mood === 'anxious' || mood === 'stress')) add('askTopic', { topic: tName }); else if (mood !== 'tired') add('storyAsk');
+        if (mood === 'tired' || mood === 'lonely') add('careCheck');
+        mem.pending[ch] = { type: 'story' }; return out;
+      }
+      if (CRAVE.test(raw)) { const cs = Object.keys(CATS).filter((c) => CATS[c].test(raw)); if (cs.length) { cs.forEach((c) => { mem.cravings[c] = (mem.cravings[c] || 0) + 1; out.events.push({ type: 'craving', cat: c }); }); return say('crave', { cat: CATNAME[lang][cs[0]] }); } }
+      if (RX.insult.test(raw)) return say('insult');
+      if (RX.praise.test(raw)) return say('praise');
+      if (RX.love.test(raw)) return say('love');
+      if (RX.pep.test(raw)) return say('pep');
+      if (RX.breathe.test(raw)) { setMood('anxious'); return say('breathe'); }
+      if (RX.grat.test(raw)) { mem.pending[ch] = { type: 'grat' }; return say('grat', null, 'warm'); }
+      if (RX.shayari.test(raw)) return say('shayari');
+      if (RX.story.test(raw)) return say('story');
+      if (RX.riddle.test(raw)) { const pick1 = pick(T.riddle[lang], mem, 'riddleq'); const [q, a] = pick1.split('|'); mem.pending[ch] = { type: 'riddle', a, alt: a === 'क़दम' ? 'कदम' : a === 'footsteps' ? 'footstep' : '' }; out.kind = 'riddle'; out.emotion = 'playful'; out.text = q; return out; }
+      if (RX.wyr.test(raw)) { mem.pending[ch] = { type: 'wyr' }; return say('wyr'); }
+      if (RX.joke.test(raw)) return say(jk());
+      if (RX.happy.test(raw)) { setMood('happy'); say('happy'); return out; }
+      if (RX.bored.test(raw)) { out.chips = chipsOf('fun'); return say('bored'); }
+      if (RX.laugh.test(raw)) return say('laugh');
+      if (RX.sorry.test(raw)) return say('sorry');
+      if (RX.time.test(raw)) return say('time', null, 'cheer');
+      if (RX.real.test(raw)) return say('real', null, 'warm');
+      if (RX.feelings.test(raw)) return say('feelings', null, 'warm');
+      if (RX.how.test(raw)) return say('how');
+      if (RX.who.test(raw)) return say('who', null, 'cheer');
+      if (RX.what.test(raw)) { out.chips = chipsOf('start'); return say('what', null, 'cheer'); }
+      if (RX.thanks.test(raw)) return say('thanks');
+      if (RX.bye.test(raw)) return say('bye', null, 'warm');
+      if (RX.greet.test(raw)) { out.chips = chipsOf('start'); const h = new Date().getHours(); const tod = lang === 'hi' ? (h < 12 ? 'सुप्रभात' : h < 17 ? 'नमस्ते' : h < 21 ? 'शुभ संध्या' : 'अरे, अभी तक जाग रहे हैं') : (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 21 ? 'Good evening' : 'Hey, night owl'); out.kind = 'greet'; out.emotion = 'cheer'; out.text = tod + gx(fill('{n}! ', v), g) + gx(pick(T.greetTail[lang], mem, 'gt'), g); return out; }
+      if (RX.huh.test(raw)) return say('huh');
+      if (RX.knowq.test(raw)) return say('noKnow', null, 'think');
+      if (RX.shortAck.test(raw) || RX.no.test(raw)) {
+        if (mem.lastKind && ['sad', 'lonely', 'anxious', 'stress', 'reflect', 'reflectSnip'].indexOf(mem.lastKind) >= 0) { say('ackLow'); }
+        else if (tName && Math.random() < 0.5) say('fbTopic', { topic: tName });
+        else say('nudge', null, 'cheer');
+        return out;
+      }
+      const wc = raw.trim().split(/\s+/).length;
+      if (wc >= 9) { mem.deepN = (mem.deepN || 0) + 1; mem.deepT = Date.now();
+        if (mem.deepN % 6 === 0) { out.chips = chipsOf('choice'); mem.pending[ch] = { type: 'choice' }; return say('deepSum'); }
+        const sn = snippet(raw); say('deepA', { snip: sn }); out.text += ' ' + gx(T.deepQ[lang][(mem.deepN - 1) % T.deepQ[lang].length], g); return out; }
+      const open = mem.goals.filter((x) => !x.done);
+      if (open.length && Math.random() < 0.15) return say('fbGoal', { g: open[open.length - 1].t });
+      if (tName && Math.random() < 0.6) return say('fbTopic', { topic: tName });
+      return say('fallback');
+    }
+    function wrap(text, opt) { const r = reply(text, opt); mem.lastKind = r.kind; return r; }
+    function opening(opt) {
+      const first = !mem.visits; mem.visits++;
+      const lang = mem.lang || 'en'; const g = (opt && opt.gender) || mem.gender || 'f';
+      const days = mem.lastSeen ? Math.floor((Date.now() - mem.lastSeen) / 86400000) : 0; mem.lastSeen = Date.now();
+      const v = { n: mem.name ? ', ' + mem.name : '', jname: (opt && opt.jname) || 'Kaivo', days };
+      const key = first ? 'first' : days >= 2 ? 'back' : 'greet';
+      const r = { lang, events: [], chips: CHIPS.start[lang], mood: null, emotion: EMO[key] || 'cheer', kind: key };
+      if (key === 'greet') { const h = new Date().getHours(); const tod = lang === 'hi' ? (h < 12 ? 'सुप्रभात' : h < 17 ? 'नमस्ते' : h < 21 ? 'शुभ संध्या' : 'अरे, अभी तक जाग रहे हैं') : (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 21 ? 'Good evening' : 'Hey, night owl'); r.text = tod + (mem.name ? ', ' + mem.name : '') + '! ' + gx(pick(T.greetTail[lang], mem, 'gt'), g); }
+      else r.text = gx(fill(pick(T[key][lang], mem, key), v), g);
+      mem.lastKind = key; return r;
+    }
+    function timerDone(ev, opt) { const lang = (opt && opt.lang) || mem.lang || 'en'; const g = (opt && opt.gender) || mem.gender || 'f'; const key = ev.kind === 'two' ? 'timerDoneTwo' : ev.label ? 'timerDoneL' : 'timerDone'; return { text: gx(fill(T[key][lang][0], { label: ev.label || '' }), g), lang, emotion: ev.kind === 'two' ? 'excited' : 'cheer' }; }
+    return { reply: wrap, opening, timerDone, CHIPS, CATS: Object.keys(CATS) };
+  }
+  const API = { createEngine, detectLang, LOW, CATNAME, gx };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Jarvis = API;
+})(typeof self !== 'undefined' ? self : this);
+
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const KEY = 'sahachar.v1';
+  const COUNTRIES = { IN: 'India', US: 'United States', GB: 'United Kingdom', CA: 'Canada', AU: 'Australia', AE: 'United Arab Emirates', SG: 'Singapore', NP: 'Nepal', BD: 'Bangladesh', PK: 'Pakistan', LK: 'Sri Lanka', DE: 'Germany', FR: 'France', NZ: 'New Zealand', ZA: 'South Africa', OTHER: 'Other' };
+  const STATES = ['Rajasthan', 'Maharashtra', 'Delhi', 'Karnataka', 'Tamil Nadu', 'Uttar Pradesh', 'Gujarat', 'West Bengal', 'Telangana', 'Kerala', 'Punjab', 'Madhya Pradesh', 'Bihar', 'Haryana', 'Odisha', 'Assam'];
+  let S = load();
+  if (!S.v3) { S.v3 = true; S.speechLang = 'en-IN'; S.autoLang = true; S.auto = true; if (S.patience === 'quick') S.patience = 'normal'; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {} }
+  function load() { try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && typeof j === 'object') return j; } catch (_) {} return { mem: {}, jname: '', voice: 'f', voiceURI: '', speechLang: 'en-IN', autoLang: true, auto: true, v3: true, replyLang: 'auto', patience: 'normal', smart: false, smartAsked: false, timers: [], consent: { asked: false, share: false, country: 'IN', state: '' }, hist: { j: [], c: [] }, onboarded: false }; }
+  let memoryOnly = false;
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) { memoryOnly = true; } }
+  S.mem = S.mem || {}; S.hist = S.hist || { j: [], c: [] }; S.hist.j = S.hist.j || []; S.hist.c = S.hist.c || [];
+  S.consent = S.consent || { asked: false, share: false, country: 'IN', state: '' }; S.replyLang = S.replyLang || 'auto';
+  const eng = Jarvis.createEngine(S.mem);
+  const jname = () => S.jname || 'Jarvis';
+  const STATIC = !!window.KAIVO_STATIC; // free static hosting: everything runs on the phone, no server features
+  let aiAvailable = false;
+  if (!STATIC) fetch('/api/config').then((r) => r.json()).then((j) => { aiAvailable = !!j.ai; ttsOn = !!j.tts; renderSettings(); maybeAskSmart(); }).catch(() => {});
+  function maybeAskSmart() { if (aiAvailable && S.onboarded && !S.smartAsked && $('onb').hidden) $('smartask').hidden = false; }
+
+  // ---------- face ----------
+  const face = $('face'), orb = $('orb');
+  const Face = {
+    emo: 'warm', talking: false, mouthT: null,
+    set(emo) { this.emo = emo || 'warm'; face.dataset.emo = this.emo; if (!this.talking) this.rest(); },
+    gender() { face.dataset.g = S.voice === 'm' ? 'm' : 'f'; },
+    rest() { const m = { warm: 'smile', cheer: 'smile', playful: 'smile', excited: 'grin', calm: 'flat', sad: 'sad', concern: 'sad', think: 'think' }[this.emo] || 'smile'; face.dataset.mouth = m; },
+    talk(on) {
+      this.talking = on; clearInterval(this.mouthT);
+      if (!on) { this.rest(); return; }
+      const seq = ['o2', 'o1', 'o3', 'o2', 'o1', 'o2', 'o3', 'o1']; let i = 0;
+      this.mouthT = setInterval(() => { face.dataset.mouth = Math.random() < 0.12 ? 'o1' : seq[i++ % seq.length]; }, 115);
+    },
+    gaze(x, y) { ['pl', 'pr'].forEach((id) => { $(id).style.transform = 'translate(' + x + 'px,' + y + 'px)'; }); },
+  };
+  (function life() {
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function blink() { face.classList.add('blink'); setTimeout(() => face.classList.remove('blink'), 130); setTimeout(blink, 2200 + Math.random() * 3800); }
+    function look() { const s = orb.dataset.s; if (s === 'thinking') Face.gaze(5, -4); else if (s === 'listening') Face.gaze(0, 1); else Face.gaze((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 4); setTimeout(look, 1400 + Math.random() * 2200); }
+    if (!reduce) { setTimeout(blink, 1800); look(); }
+  })();
+
+  // ---------- navigation ----------
+  function show(v) {
+    document.querySelectorAll('.view').forEach((e) => e.classList.toggle('on', e.id === 'v-' + v));
+    document.querySelectorAll('.nav button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+    if (v === 'memory') renderMemory(); if (v === 'offers') renderOffers(); if (v === 'settings') renderSettings();
+    if (v !== 'jarvis') { if (handsFree) wasAuto = true; stopListening(); } else if (wasAuto) { wasAuto = false; setTimeout(() => autoStart('tab'), 300); }
+  }
+  document.querySelectorAll('.nav button').forEach((b) => b.addEventListener('click', () => show(b.dataset.v)));
+
+  // ---------- voice out ----------
+  const synth = window.speechSynthesis; let voices = [];
+  function loadVoices() { voices = synth ? synth.getVoices() : []; fillVoiceSelect(); }
+  if (synth) { loadVoices(); synth.onvoiceschanged = loadVoices; }
+  const FEM = /female|woman|zira|heera|swara|neerja|samantha|veena|lekha|kalpana|priya|aditi|raveena|karen|moira|tessa|susan|hazel|google (हिन्दी|hindi)|kanya|sangeeta|natasha|clara|jenny|aria/i;
+  const MAL = /\bmale\b|hemant|ravi|prabhat|madhur|rishi|david|daniel|alex|mark|george|fred|james|aarav|guy|ryan|prabhat|google uk english male/i;
+  function pickVoice(lang) {
+    if (S.voiceURI) { const v = voices.find((x) => x.voiceURI === S.voiceURI); if (v) return { v, pitch: 1 }; }
+    const l = lang.toLowerCase(); const lp = l.slice(0, 2);
+    const pool = voices.filter((v) => v.lang.toLowerCase().replace('_', '-').startsWith(lp));
+    const list = pool.length ? pool : voices.filter((v) => /^en/i.test(v.lang));
+    let best = null, bs = -99;
+    list.forEach((v) => {
+      let sc = 0; const n = v.name;
+      if (v.lang.toLowerCase().replace('_', '-') === l) sc += 10;
+      if (/natural|neural|online|enhanced|premium|wavenet|studio/i.test(n)) sc += 6;
+      if (/google/i.test(n)) sc += 3;
+      if (/espeak|compact|default/i.test(n)) sc -= 6;
+      const fem = FEM.test(n), mal = MAL.test(n) && !fem;
+      if (S.voice === 'f' && fem) sc += 9; if (S.voice === 'm' && mal) sc += 9; if (S.voice === 'm' && fem) sc -= 9; if (S.voice === 'f' && mal) sc -= 9;
+      if (sc > bs) { bs = sc; best = v; }
+    });
+    const gendered = best && ((S.voice === 'f' && FEM.test(best.name)) || (S.voice === 'm' && MAL.test(best.name) && !FEM.test(best.name)));
+    return { v: best, pitch: gendered ? 1 : (S.voice === 'f' ? 1.08 : 0.9) };
+  }
+  const PROS = { warm: [0.96, 1], cheer: [1.04, 1.07], excited: [1.1, 1.13], playful: [1.05, 1.1], sad: [0.84, 0.9], concern: [0.9, 0.95], calm: [0.86, 0.96], think: [0.94, 1] };
+  function chunks(text) {
+    const t = text.replace(/…/g, '...').replace(/\s+/g, ' ').trim();
+    const sents = t.match(/[^.!?।。！？]+(?:\.{3}|[.!?।。！？])*\s*/g) || [t]; const out = []; let cur = '';
+    sents.forEach((s) => { if ((cur + s).length > 200 && cur) { out.push(cur); cur = s; } else cur += s; }); if (cur) out.push(cur);
+    return out.map((c) => c.trim()).filter(Boolean);
+  }
+  function runs(c) { // split a chunk by script so Hindi and English words use the right voice
+    const hasD = /[ऀ-ॿ]/.test(c), hasL = /[A-Za-z]{2,}/.test(c); if (!(hasD && hasL)) return [{ t: c, d: hasD }];
+    const parts = c.match(/[ऀ-ॿ][ऀ-ॿ\s,।]*|[^ऀ-ॿ]+/g) || [c]; return parts.map((p) => ({ t: p.trim(), d: /[ऀ-ॿ]/.test(p) })).filter((p) => /[\p{L}\p{N}]/u.test(p.t));
+  }
+  let speaking = false, speakToken = 0, ttsOn = false, ttsFails = 0; const player = new Audio(); player.preload = 'auto';
+  function fetchWav(text, emo) {
+    return fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'sahachar' }, body: JSON.stringify({ text, gender: S.voice === 'm' ? 'm' : 'f', emotion: emo || 'warm' }) })
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error('tts ' + r.status)))).then((bl) => URL.createObjectURL(bl)).catch(() => null);
+  }
+  function playUrl(url, my) { return new Promise((resolve) => { if (my !== speakToken) return resolve(false); let done = false; const fin = (ok) => { if (done) return; done = true; player.onended = player.onerror = null; try { URL.revokeObjectURL(url); } catch (_) {} resolve(ok); }; player.onended = () => fin(true); player.onerror = () => fin(false); player.src = url; const pr = player.play(); if (pr && pr.catch) pr.catch(() => fin(false)); }); }
+  // speak in short breath-groups with small human pauses between them (long unbroken sentences sound robotic)
+  function phrases(t) { const raw = t.match(/[^,;:—–…]+[,;:—–…]*/g) || [t]; const out = []; let cur = ''; raw.forEach((x) => { cur += x; if (cur.replace(/[^\p{L}\p{N}]/gu, '').length >= 12) { out.push(cur.trim()); cur = ''; } }); if (cur.trim()) { if (out.length) out[out.length - 1] += ' ' + cur.trim(); else out.push(cur.trim()); } return out.filter((x) => /[\p{L}\p{N}]/u.test(x)); }
+  const gapAfter = (ph) => (/(\.{3}|…)$/.test(ph) ? 380 : /[,;:—–]$/.test(ph) ? 150 : /[.!?।]$/.test(ph) ? 260 : 120);
+  function deviceSay(c, lang, r0, p0, my) {
+    return new Promise((resolve) => { const queue = []; runs(c).forEach((q) => phrases(q.t).forEach((ph) => queue.push({ t: ph, d: q.d }))); let i = 0; const enLang = S.speechLang === 'hi-IN' ? 'en-IN' : S.speechLang;
+      const next = () => { if (my !== speakToken || i >= queue.length) return resolve(); const q = queue[i++]; const tl = q.d ? 'hi-IN' : (lang && lang.length > 2 ? lang : lang === 'hi' && !S.speechLang.startsWith('en') ? enLang : (S.speechLang.startsWith('hi') ? 'en-IN' : S.speechLang));
+        const { v, pitch } = pickVoice(tl); const u = new SpeechSynthesisUtterance(q.t); u.lang = v ? v.lang : tl; if (v) u.voice = v;
+        const last = i >= queue.length; const lift = /\?$/.test(q.t) ? 1.06 : 1;
+        u.rate = Math.max(0.6, Math.min(1.3, r0 * 0.95 * (0.98 + Math.random() * 0.05))); u.pitch = Math.max(0.6, Math.min(1.6, pitch * p0 * lift * (0.98 + Math.random() * 0.05)));
+        const go = () => { if (last) resolve(); else setTimeout(next, gapAfter(q.t)); }; u.onend = go; u.onerror = go; synth.speak(u); };
+      next(); });
+  }
+  async function speak(text, lang, done, emo) {
+    if (!text || (!synth && !ttsOn)) { done && done(); return; }
+    stopSpeaking(); const my = ++speakToken; speaking = true; setOrb('speaking'); Face.talk(true);
+    const [r0, p0] = PROS[emo] || PROS.warm; const parts = chunks(text); const useNat = ttsOn && S.natural !== false && ttsFails < 3;
+    const pre = useNat ? parts.map((c) => fetchWav(c, emo)) : [];
+    for (let i = 0; i < parts.length && my === speakToken; i++) {
+      let ok = false;
+      if (useNat) { const url = await pre[i]; if (my !== speakToken) break; if (url) { ok = await playUrl(url, my); } if (!ok) ttsFails++; else ttsFails = 0; }
+      if (!ok && my === speakToken && synth) await deviceSay(parts[i], lang, r0, p0, my);
+    }
+    if (my !== speakToken) return; speaking = false; Face.talk(false); setOrb('idle'); done && done();
+  }
+  function voiceHint() { const el = $('voicehint'); if (!el) return; const good = voices.some((v) => /natural|neural|online|enhanced|premium|google/i.test(v.name) && /^(en|hi)/i.test(v.lang)); el.hidden = good || ttsOn; }
+  function stopSpeaking() { speakToken++; try { player.pause(); } catch (_) {} if (synth) synth.cancel(); speaking = false; Face.talk(false); }
+
+  // ---------- voice in ----------
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null; let handsFree = false; let misses = 0; let micState = 'prompt'; let wasAuto = false;
+  function setOrb(s) { orb.dataset.s = s; $('talk').textContent = handsFree ? 'Stop talking' : 'Start talking'; $('status').textContent = { idle: 'Ready', listening: 'Listening…', speaking: 'Speaking…', thinking: 'Thinking…' }[s] || ''; if (s === 'thinking') Face.set('think'); }
+  // Patient listening: keep the mic open while the person pauses to think; answer only after real silence.
+  const PATIENCE = { quick: 1300, normal: 2000, slow: 4000 };
+  const TRAIL = /(\s|^)(aur|और|matlab|मतलब|lekin|लेकिन|toh|तो|ki|कि|kyunki|क्योंकि|but|so|and|because|um+|uh+|hmm+|हम्म|वो|woh|like)[\s,.…]*$/i;
+  function startListening() {
+    if (!SR) { $('msg').textContent = 'Voice input needs Chrome on Android or desktop. You can type below.'; handsFree = false; setOrb('idle'); return; }
+    stopSpeaking(); rec = new SR(); rec.lang = S.speechLang; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = true;
+    let heard = ''; let timer = null; let sent = false; const me = rec;
+    const flush = () => { clearTimeout(timer); try { me.stop(); } catch (_) {} };
+    const arm = () => { clearTimeout(timer); const base = PATIENCE[S.patience] || PATIENCE.normal; const extra = TRAIL.test(heard) ? 1500 : 0; timer = setTimeout(flush, base + extra); };
+    rec.onstart = () => { setOrb('listening'); Face.set('warm'); $('msg').textContent = ''; $('you').textContent = ''; };
+    rec.onresult = (e) => { let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript + ' '; heard = t.trim(); $('you').textContent = heard; if (heard) arm(); };
+    rec.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { handsFree = false; $('msg').textContent = 'Microphone is blocked. Allow it in the browser’s site settings, or type instead.'; } else if (e.error === 'no-speech') { misses++; } else if (e.error === 'network') { handsFree = false; $('msg').textContent = 'Voice needs an internet connection. You can type instead.'; } };
+    rec.onend = () => { clearTimeout(timer); if (rec !== me) return; if (heard && !sent) { sent = true; misses = 0; converse(heard, 'j'); } else if (handsFree && misses < 2 && !heard) { try { startListening(); } catch (_) {} } else if (!heard) { handsFree = false; setOrb('idle'); } };
+    try { rec.start(); } catch (_) { setOrb('idle'); }
+  }
+  function stopListening() { handsFree = false; if (rec) { try { rec.abort(); } catch (_) {} rec = null; } stopSpeaking(); setOrb('idle'); }
+  // ---------- hands-free: listen on its own, answer after a short pause ----------
+  function autoStart(why) {
+    if (S.auto === false || !S.onboarded || handsFree || speaking || !SR || $('onb').hidden === false) return; if (!$('v-jarvis') || !$('v-jarvis').classList.contains('on')) return;
+    handsFree = true; misses = 0; startListening(); setOrb('listening');
+  }
+  try { if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'microphone' }).then((st) => { micState = st.state; if (st.state === 'granted') setTimeout(() => autoStart('load'), 900); st.onchange = () => { micState = st.state; }; }).catch(() => {}); } catch (_) {}
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (handsFree) { wasAuto = true; stopListening(); } } else if (wasAuto) { wasAuto = false; setTimeout(() => autoStart('back'), 400); } });
+  $('talk').addEventListener('click', () => { if (handsFree) { stopListening(); return; } handsFree = true; misses = 0; const g = pendingGreeting; if (g) { pendingGreeting = null; Face.set(g.emotion); speak(g.text, g.lang, () => handsFree && startListening(), g.emotion); } else startListening(); setOrb(handsFree ? 'listening' : 'idle'); });
+  $('orb').addEventListener('click', () => $('talk').click());
+  $('replay').addEventListener('click', () => { if (lastJ) { Face.set(lastJ.emotion); speak(lastJ.text, lastJ.lang, null, lastJ.emotion); } });
+
+  // ---------- conversation ----------
+  let lastJ = null; let pendingGreeting = null;
+  function lowMood() { const t = S.mem.lastLow || 0; return Date.now() - t < 3 * 3600 * 1000; }
+  const optsFor = (ch) => ({ channel: ch, jname: ch === 'j' ? jname() : 'Kaivo', gender: S.voice === 'm' ? 'm' : 'f', forceLang: S.replyLang === 'auto' ? null : S.replyLang });
+  async function askAI(ch, r) {
+    const msgs = (S.hist[ch] || []).slice(-12).map((m) => ({ r: m.w === 'me' ? 'u' : 'j', t: String(m.t).slice(0, 400) }));
+    const profile = { name: S.mem.name || '', jname: ch === 'j' ? jname() : 'Kaivo', lang: r.lang, gender: S.voice === 'm' ? 'm' : 'f', speech: S.speechLang, goals: (S.mem.goals || []).filter((g) => !g.done).slice(-3).map((g) => g.t.slice(0, 100)) };
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 25000);
+    try { const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'sahachar' }, body: JSON.stringify({ messages: msgs, profile }), signal: ctl.signal }); if (!res.ok) return null; const j = await res.json(); return j && j.text ? j : null; } catch (_) { return null; } finally { clearTimeout(to); }
+  }
+  async function converse(text, ch) {
+    text = String(text || '').trim().slice(0, 400); if (!text) return;
+    const r = eng.reply(text, optsFor(ch));
+    if (r.forget) { const keep = { v3: true, autoLang: S.autoLang, auto: S.auto, natural: S.natural, theme: S.theme, jname: S.jname, voice: S.voice, voiceURI: S.voiceURI, speechLang: S.speechLang, replyLang: S.replyLang, patience: S.patience, smart: S.smart, smartAsked: S.smartAsked, consent: S.consent, onboarded: true }; Object.keys(S.mem).forEach((k) => delete S.mem[k]); Object.assign(S, keep, { hist: { j: [], c: [] } }); }
+    if (ch === 'j' && S.autoLang !== false) { const dev = /[ऀ-ॿ]/.test(text); const words = text.split(/\s+/).length; if (dev || (r.lang === 'hi' && words >= 2)) { if (S.speechLang !== 'hi-IN') { S.speechLang = 'hi-IN'; save(); } } else if (r.lang === 'en' && words >= 3 && S.speechLang === 'hi-IN') { S.speechLang = 'en-IN'; save(); } }
+    pushHist(ch, 'me', text);
+    r.events.forEach(handleEvent);
+    const local = ['crisis', 'crisisFollow', 'forgetAsk', 'forgot', 'kept', 'recallSome', 'recallNone', 'remembered', 'nameSet', 'timerSet', 'timerSetL', 'timerNo', 'calc', 'todoAdd', 'todoShow', 'todoEmpty', 'todoClear', 'twoMin'].indexOf(r.kind) >= 0;
+    if (ch === 'j') { $('you').textContent = text; $('msg').textContent = ''; }
+    if (S.smart && aiAvailable && !local && !r.forget) {
+      if (ch === 'j') { $('say').textContent = '…'; setOrb('thinking'); }
+      const ai = await askAI(ch, r);
+      if (ai) { r.text = ai.text; r.emotion = ai.emotion || r.emotion; if (!/^(hi|en)/i.test(S.speechLang) && !/[ऀ-ॿ]/.test(r.text)) r.lang = S.speechLang; r.chips = []; S.mem.pending = {}; S.mem.flow = {}; }
+    }
+    pushHist(ch, 'bot', r.text); save();
+    if (ch === 'j' && !/^(hi|en)/i.test(S.speechLang) && !(S.smart && aiAvailable)) $('msg').textContent = 'Replies in this language need Smart mode. Turn it on in Settings.';
+    if (ch === 'j') {
+      lastJ = r; $('say').textContent = r.text; renderChips('chips', r.chips, 'j'); Face.set(r.emotion);
+      if (handsFree) speak(r.text, r.lang, () => { if (handsFree) startListening(); }, r.emotion); else setOrb('idle');
+    } else { renderLog(); renderChips('cchips', r.chips, 'c'); }
+  }
+  function pushHist(ch, who, t) { const h = S.hist[ch] = S.hist[ch] || []; h.push({ w: who, t }); if (h.length > 40) h.splice(0, h.length - 40); }
+  // ---------- theme + living background ----------
+  const metaTheme = document.querySelector('meta[name=theme-color]');
+  function applyTheme() { const t = ['midnight', 'light', 'ocean'].includes(S.theme) ? S.theme : 'midnight'; document.documentElement.dataset.theme = t; if (metaTheme) metaTheme.content = { midnight: '#07080d', light: '#f6f8fc', ocean: '#050912' }[t]; }
+  applyTheme();
+  (function dust() {
+    const cv = $('dust'); if (!cv || matchMedia('(prefers-reduced-motion: reduce)').matches) return; const cx = cv.getContext('2d'); let w = 0, h = 0, P = []; let last = 0;
+    const size = () => { w = cv.width = cv.clientWidth; h = cv.height = cv.clientHeight; P = Array.from({ length: Math.round(Math.min(44, w * h / 14000)) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: .6 + Math.random() * 1.9, vy: -(.05 + Math.random() * .2), vx: (Math.random() - .5) * .08, a: .12 + Math.random() * .4, p: Math.random() * 6.28 })); };
+    size(); addEventListener('resize', size);
+    (function tick(ts) { requestAnimationFrame(tick); if (document.hidden || ts - last < 40) return; last = ts; cx.clearRect(0, 0, w, h); const rgb = getComputedStyle(document.documentElement).getPropertyValue('--dust').trim() || '200,215,255';
+      for (const q of P) { q.x += q.vx; q.y += q.vy; q.p += .02; if (q.y < -4) { q.y = h + 4; q.x = Math.random() * w; } const al = q.a * (.55 + .45 * Math.sin(q.p)); const g = cx.createRadialGradient(q.x, q.y, 0, q.x, q.y, q.r * 3); g.addColorStop(0, 'rgba(' + rgb + ',' + al + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(q.x, q.y, q.r * 3, 0, 6.283); cx.fill(); } })(0);
+  })();
+
+  // ---------- timers & reminders (work while the app is open or in a background tab) ----------
+  let timerH = {};
+  function armTimers() { Object.keys(timerH).forEach((k) => clearTimeout(timerH[k])); timerH = {}; const now = Date.now(); (S.timers || []).slice().forEach((t) => { timerH[t.id] = setTimeout(() => fireTimer(t), Math.min(Math.max(0, t.at - now), 2147000000)); }); }
+  function askNotify() { try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (_) {} }
+  function addTimer(ev) { S.timers = S.timers || []; if (S.timers.length >= 10) S.timers.shift(); S.timers.push({ id: Date.now() + '' + Math.floor(Math.random() * 999), at: Date.now() + ev.secs * 1000, label: ev.label || '', kind: ev.kind }); save(); armTimers(); askNotify(); }
+  function fireTimer(t) {
+    if (!(S.timers || []).some((x) => x.id === t.id)) return; S.timers = S.timers.filter((x) => x.id !== t.id); save();
+    const d = eng.timerDone(t, { lang: S.mem.lang || 'en', gender: S.voice === 'm' ? 'm' : 'f' }); lastJ = { text: d.text, lang: d.lang, emotion: d.emotion };
+    show('jarvis'); Face.set(d.emotion); $('say').textContent = d.text; speak(d.text, d.lang, null, d.emotion);
+    try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); if (window.Notification && Notification.permission === 'granted' && document.hidden) new Notification(jname(), { body: d.text, icon: '/icon-192.png' }); } catch (_) {}
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) armTimers(); });
+  function handleEvent(ev) {
+    if (ev.type === 'timer') addTimer(ev);
+    if (ev.type === 'craving' && !STATIC && S.consent.share && S.consent.country) {
+      fetch('/api/insight', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'sahachar' }, body: JSON.stringify({ country: S.consent.country === 'OTHER' ? 'ZZ' : S.consent.country, state: S.consent.state || '', cats: [ev.cat] }) }).catch(() => {});
+    }
+  }
+  function renderChips(id, chips, ch) {
+    const box = $(id); box.textContent = '';
+    (chips || []).forEach((c) => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = c; b.addEventListener('click', () => converse(c, ch)); box.appendChild(b); });
+  }
+  function renderLog() {
+    const log = $('log'); log.textContent = '';
+    (S.hist.c || []).forEach((m) => { const d = document.createElement('div'); d.className = 'b' + (m.w === 'me' ? ' me' : ''); d.textContent = m.t; log.appendChild(d); });
+    const v = $('v-chat'); v.scrollTop = v.scrollHeight;
+  }
+  $('jform').addEventListener('submit', (e) => { e.preventDefault(); const v = $('jin').value; $('jin').value = ''; converse(v, 'j'); });
+  $('cform').addEventListener('submit', (e) => { e.preventDefault(); const v = $('cin').value; $('cin').value = ''; converse(v, 'c'); });
+
+  // ---------- memory ----------
+  function row(text, done, onToggle, onDel) {
+    const d = document.createElement('div'); d.className = 'item' + (done ? ' done' : '');
+    if (onToggle) { const c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!done; c.setAttribute('aria-label', 'Mark done'); c.addEventListener('change', onToggle); d.appendChild(c); }
+    const s = document.createElement('span'); s.textContent = text; d.appendChild(s);
+    const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', 'Remove'); x.addEventListener('click', onDel); d.appendChild(x); return d;
+  }
+  function renderMemory() {
+    const g = $('goals'); g.textContent = ''; S.mem.goals = S.mem.goals || []; S.mem.notes = S.mem.notes || []; S.mem.moods = S.mem.moods || []; S.mem.cravings = S.mem.cravings || {};
+    if (!S.mem.goals.length) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = 'No goals yet. Tell me one while we talk, or add it below.'; g.appendChild(p); }
+    S.mem.goals.forEach((x, i) => g.appendChild(row(x.t, x.done, () => { x.done = !x.done; save(); renderMemory(); }, () => { S.mem.goals.splice(i, 1); save(); renderMemory(); })));
+    const n = $('notes'); n.textContent = '';
+    if (!S.mem.notes.length) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = 'Say “remember that…” and I’ll keep it here.'; n.appendChild(p); }
+    S.mem.notes.forEach((x, i) => n.appendChild(row(x.t, false, null, () => { S.mem.notes.splice(i, 1); save(); renderMemory(); })));
+    const m = $('moods'); m.textContent = '';
+    S.mem.moods.slice(-14).forEach((x) => { const d = document.createElement('span'); d.className = 'dot ' + (x.m === 'happy' ? 'happy' : ['sad', 'anxious', 'stress', 'lonely', 'crisis'].indexOf(x.m) >= 0 ? 'low' : 'mid'); d.title = x.m; m.appendChild(d); });
+    const c = Object.entries(S.mem.cravings).sort((a, b) => b[1] - a[1]).slice(0, 4).map((e) => e[0]).join(', ');
+    $('cravings').textContent = c ? 'You’ve mentioned: ' + c + '.' : '';
+  }
+  $('gform').addEventListener('submit', (e) => { e.preventDefault(); const v = $('gin').value.trim().slice(0, 140); if (!v) return; S.mem.goals.push({ t: v, done: false, ts: Date.now() }); $('gin').value = ''; save(); renderMemory(); });
+
+  // ---------- offers ----------
+  async function renderOffers() {
+    const box = $('offers'); box.textContent = '';
+    if (lowMood()) { $('offerNote').textContent = 'Taking a pause on offers while you’re having a rough time. They’ll be here later.'; return; }
+    $('offerNote').textContent = 'Sponsored picks and affiliate links. We may earn a commission at no cost to you. You choose; nothing is pushed.';
+    if (STATIC) { $('offerNote').textContent = 'Offers are part of the online version. Your companion works fully without them.'; return; }
+    const top = Object.entries(S.mem.cravings || {}).sort((a, b) => b[1] - a[1])[0];
+    try {
+      const r = await fetch('/api/placements' + (top ? '?cat=' + encodeURIComponent(top[0]) : '')); const j = await r.json();
+      if (!j.items.length) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = 'Nothing here yet. Check back soon.'; box.appendChild(p); return; }
+      j.items.forEach((o) => {
+        const a = document.createElement('a'); a.className = 'offer'; a.href = '/go/' + o.id; a.target = '_blank'; a.rel = 'sponsored noopener noreferrer';
+        const t = document.createElement('b'); t.textContent = o.title; const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = o.kind === 'ad' ? 'Sponsored' : 'Affiliate link';
+        const p = document.createElement('div'); p.className = 'fine'; p.appendChild(tag); p.appendChild(document.createTextNode((o.partner ? o.partner + '. ' : '') + (o.body || '')));
+        a.appendChild(t); a.appendChild(p); box.appendChild(a);
+      });
+      fetch('/api/view', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'sahachar' }, body: JSON.stringify({ ids: j.items.map((o) => o.id) }) }).catch(() => {});
+    } catch (_) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = 'Could not load. Check your connection.'; box.appendChild(p); }
+  }
+
+  // ---------- settings ----------
+  function fillCountries(sel) { sel.textContent = ''; Object.keys(COUNTRIES).forEach((k) => { const o = document.createElement('option'); o.value = k; o.textContent = COUNTRIES[k]; sel.appendChild(o); }); sel.value = S.consent.country || 'IN'; }
+  function fillVoiceSelect() { const s = $('svoice'); if (!s) return; s.textContent = ''; const a = document.createElement('option'); a.value = ''; a.textContent = 'Automatic'; s.appendChild(a); voices.forEach((v) => { const o = document.createElement('option'); o.value = v.voiceURI; o.textContent = v.name + ' (' + v.lang + ')'; s.appendChild(o); }); s.value = S.voiceURI || ''; }
+  function seg(id, attr, val) { document.querySelectorAll('#' + id + ' button').forEach((b) => b.classList.toggle('on', b.dataset[attr] === String(val))); }
+  function renderSettings() {
+    $('sname').value = S.mem.name || ''; $('sj').value = S.jname || ''; seg('sgender', 'g', S.voice); seg('stheme', 't', S.theme || 'midnight'); seg('sauto', 'v', S.auto === false ? '0' : '1'); seg('snat', 'v', S.natural === false ? '0' : '1'); $('natbox').hidden = !ttsOn; $('slang').value = S.speechLang; $('srlang').value = S.replyLang; $('spat').value = S.patience || 'normal'; fillVoiceSelect(); voiceHint(); Face.gender();
+    fillCountries($('scountry')); $('sstate').value = S.consent.state || ''; seg('sconsent', 'v', S.consent.share ? 1 : 0);
+    $('cstate').textContent = S.consent.share ? 'Sharing is on. Counts only, by country and state.' : 'Sharing is off. Nothing leaves your phone.';
+    $('smartbox').hidden = !aiAvailable; seg('ssmart', 'v', S.smart ? 1 : 0);
+    const dl = $('states'); dl.textContent = ''; STATES.forEach((s) => { const o = document.createElement('option'); o.value = s; dl.appendChild(o); });
+    if (memoryOnly) $('cstate').textContent += ' Your browser blocks storage, so memory will reset when you close the app.';
+  }
+  $('sname').addEventListener('change', () => { S.mem.name = $('sname').value.trim().slice(0, 24); save(); });
+  $('sj').addEventListener('change', () => { S.jname = $('sj').value.trim().slice(0, 20); save(); applyName(); });
+  $('stheme').addEventListener('click', (e) => { const t = e.target.dataset.t; if (!t) return; S.theme = t; save(); applyTheme(); renderSettings(); });
+  $('sauto').addEventListener('click', (e) => { const v = e.target.dataset.v; if (v === undefined) return; S.auto = v === '1'; save(); renderSettings(); });
+  $('snat').addEventListener('click', (e) => { const v = e.target.dataset.v; if (v === undefined) return; S.natural = v === '1'; save(); renderSettings(); });
+  $('sgender').addEventListener('click', (e) => { const g = e.target.dataset.g; if (!g) return; S.voice = g; S.voiceURI = ''; save(); renderSettings(); });
+  $('svoice').addEventListener('change', () => { S.voiceURI = $('svoice').value; save(); });
+  $('slang').addEventListener('change', () => { S.speechLang = $('slang').value; save(); });
+  $('spat').addEventListener('change', () => { S.patience = $('spat').value; save(); });
+  $('srlang').addEventListener('change', () => { S.replyLang = $('srlang').value; save(); });
+  $('sask1').addEventListener('click', () => { S.smart = true; S.smartAsked = true; save(); $('smartask').hidden = true; renderSettings(); });
+  $('sask0').addEventListener('click', () => { S.smartAsked = true; save(); $('smartask').hidden = true; });
+  $('ssmart').addEventListener('click', (e) => { const v = e.target.dataset.v; if (v == null) return; S.smart = v === '1'; save(); renderSettings(); });
+  $('stest').addEventListener('click', () => { const hi = S.speechLang === 'hi-IN'; const emo = 'cheer'; Face.set(emo); speak(hi ? 'नमस्ते! मैं ' + jname() + ' हूँ। आपसे बात करके बहुत अच्छा लगा।' : 'Hi! I am ' + jname() + '. It is really good to talk with you.', hi ? 'hi' : 'en', null, emo); });
+  $('sconsent').addEventListener('click', (e) => { const v = e.target.dataset.v; if (v == null) return; S.consent.share = v === '1'; S.consent.asked = true; save(); renderSettings(); });
+  $('scountry').addEventListener('change', () => { S.consent.country = $('scountry').value; save(); });
+  $('sstate').addEventListener('change', () => { S.consent.state = $('sstate').value.trim().slice(0, 40); save(); });
+  $('export').addEventListener('click', () => { const b = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'my-companion-data.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
+  $('import').addEventListener('change', (e) => { const f = e.target.files[0]; if (!f) return; f.text().then((t) => { const j = JSON.parse(t); if (j && j.mem) { S = j; save(); location.reload(); } }).catch(() => { $('cstate').textContent = 'That file could not be read.'; }); });
+  let wipeArm = 0;
+  $('wipe').addEventListener('click', () => { if (!wipeArm) { wipeArm = 1; $('wipe').textContent = 'Tap again to erase everything'; setTimeout(() => { wipeArm = 0; $('wipe').textContent = 'Erase everything'; }, 4000); return; } try { localStorage.removeItem(KEY); } catch (_) {} if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then((r) => r.forEach((x) => x.unregister())); location.reload(); });
+  function applyName() { $('title').textContent = jname(); document.title = jname() + ' · Kaivo'; }
+
+  // ---------- onboarding ----------
+  function step(n) { ['o1', 'o2', 'o3'].forEach((id, i) => { $(id).hidden = i !== n - 1; }); }
+  function startOnboarding() {
+    $('onb').hidden = false; fillCountries($('ocountry')); const dl = $('states'); STATES.forEach((s) => { const o = document.createElement('option'); o.value = s; dl.appendChild(o); }); step(1);
+    $('n1').onclick = () => { S.mem.name = $('oname').value.trim().slice(0, 24); S.jname = $('oj').value.trim().slice(0, 20) || 'Jarvis'; applyName(); step(2); };
+    $('ogender').onclick = (e) => { const g = e.target.dataset.g; if (!g) return; S.voice = g; seg('ogender', 'g', g); Face.gender(); };
+    $('otest').onclick = () => { Face.set('cheer'); speak('Hi, I am ' + jname() + '. This is how I sound.', 'en', null, 'cheer'); };
+    $('n2').onclick = () => step(3);
+    const fin = (share) => { S.consent = { asked: true, share, country: $('ocountry').value, state: $('ostate').value.trim().slice(0, 40) }; S.onboarded = true; save(); $('onb').hidden = true; begin(); maybeAskSmart(); };
+    $('n3no').onclick = () => fin(false); $('n3yes').onclick = () => fin(true);
+  }
+  function begin() {
+    applyName(); Face.gender(); const r = eng.opening({ jname: jname(), gender: S.voice === 'm' ? 'm' : 'f' }); save(); lastJ = r; pendingGreeting = r; Face.set(r.emotion); $('say').textContent = r.text; renderChips('chips', r.chips, 'j'); renderLog();
+    $('msg').textContent = SR ? 'Tap my face to talk.' : 'Voice input works in Chrome. You can type below.';
+  }
+  if (!S.onboarded) startOnboarding(); else begin();
+  setOrb('idle'); armTimers();
+
+  // ---------- auto-update: tell the person when a new version is live ----------
+  let curV = null;
+  function checkUpdate() { if (STATIC) return; fetch('/api/version', { cache: 'no-store' }).then((r) => r.json()).then((j) => { if (!j.v) return; if (curV === null) { curV = j.v; return; } if (j.v !== curV) $('upd').hidden = false; }).catch(() => {}); }
+  checkUpdate(); setInterval(checkUpdate, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+  $('updgo').addEventListener('click', async () => { try { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); const rg = await navigator.serviceWorker.getRegistration(); if (rg) await rg.unregister(); } catch (_) {} location.reload(); });
+
+  // ---------- install + offline ----------
+  let deferred = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; $('install').hidden = false; });
+  $('install').addEventListener('click', async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $('install').hidden = true; });
+  window.addEventListener('appinstalled', () => { $('install').hidden = true; });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register(STATIC ? 'sw.js' : '/sw.js').catch(() => {});
+  if (/iphone|ipad/i.test(navigator.userAgent) && !navigator.standalone) { $('msg').textContent = 'To install: tap Share, then Add to Home Screen.'; }
+})();
+</script></body></html>
