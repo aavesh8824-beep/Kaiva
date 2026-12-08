@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#050912"><title>Privacy · Kaivo</title><style>/* themes: Dark (default, classic), Light, Ocean */
-:root,:root[data-theme=midnight]{--ink:#07080d;--bg0:#0b0d14;--bg1:#06070b;--smoke:#0e1220;--glass:rgba(22,26,40,.62);--ember:#1b2236;--line:rgba(190,205,235,.15);--gold:#4b8dff;--lit:#8fc6ff;--ivory:#eef1f8;--mute:#98a2b8;--ok:#6fd1a0;--bad:#ff8a7a;--blob1:#27407a;--blob2:#6b5430;--blobop:.42;--navbg:rgba(10,12,20,.72);--grain:.07;--vig:.55;--on:#04101f;--card:rgba(255,255,255,.04);--dust:200,215,255;--meta:#07080d}
+:root,:root[data-theme=midnight]{--ink:#030812;--bg0:#0c2d6b;--bg1:#030812;--smoke:#0a1530;--glass:rgba(11,24,52,.82);--ember:#13295a;--line:rgba(120,172,255,.2);--gold:#2f7bff;--lit:#5fb0ff;--ivory:#f2f6ff;--mute:#8fa3c8;--ok:#6fd1a0;--bad:#ff8a7a;--blob1:#0f3a8a;--blob2:#0b2a63;--blobop:.0;--navbg:rgba(4,10,24,.92);--grain:.03;--vig:.28;--on:#ffffff;--card:rgba(255,255,255,.045);--dust:140,190,255}
 :root[data-theme=ocean]{--ink:#040815;--bg0:#050b1c;--bg1:#040815;--smoke:#0a1226;--glass:rgba(18,32,70,.55);--ember:#16305f;--line:rgba(130,175,255,.2);--gold:#2f7bff;--lit:#6fd3ff;--ivory:#eef5ff;--mute:#93a9cf;--blob1:#1b4fd8;--blob2:#0e8fb5;--blobop:.5;--navbg:rgba(6,12,30,.7);--grain:.05;--vig:.4;--card:rgba(255,255,255,.04);--dust:170,220,255;--meta:#050912}
 :root[data-theme=light]{--ink:#eef1f7;--bg0:#f6f8fc;--bg1:#e9edf6;--smoke:#ffffff;--glass:rgba(255,255,255,.72);--ember:#dfe6f4;--line:rgba(30,55,110,.16);--gold:#2563eb;--lit:#1d6fd6;--ivory:#0c1730;--mute:#52627f;--ok:#1f9d63;--bad:#d6453a;--blob1:#a9c4ff;--blob2:#ffd9b5;--blobop:.55;--navbg:rgba(255,255,255,.78);--grain:.04;--vig:.12;--card:rgba(10,30,80,.04);--dust:60,90,160;--meta:#f6f8fc}
 :root{--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Noto Serif Devanagari","Noto Serif",Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif}
@@ -10,7 +10,7 @@ body{overscroll-behavior:none}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--lit);outline-offset:3px;border-radius:8px}
-.app{position:relative;isolation:isolate;display:grid;grid-template-rows:auto 1fr auto;height:100dvh;max-width:560px;margin:0 auto;background:radial-gradient(120% 70% at 50% 0%,var(--bg0) 0,var(--bg1) 70%);overflow:hidden}
+.app{position:relative;isolation:isolate;display:grid;grid-template-rows:auto auto 1fr auto;height:100dvh;max-width:560px;margin:0 auto;background:radial-gradient(120% 70% at 50% 0%,var(--bg0) 0,var(--bg1) 70%);overflow:hidden}
 .app::before,.app::after{content:"";position:absolute;z-index:-2;width:120%;aspect-ratio:1;border-radius:50%;filter:blur(70px);opacity:var(--blobop);animation:drift 22s ease-in-out infinite alternate}
 .app::before{left:-45%;top:-38%;background:radial-gradient(circle,var(--blob1) 0,transparent 62%)}
 .app::after{right:-50%;bottom:-30%;background:radial-gradient(circle,var(--blob2) 0,transparent 60%);animation-duration:30s;opacity:calc(var(--blobop) * .7)}
@@ -140,6 +140,41 @@ body.plain{height:auto;min-height:100%}
 :root[data-theme=light] .face{filter:drop-shadow(0 12px 22px rgba(37,99,235,.35))}
 :root[data-theme=light] .say,:root[data-theme=light] .you{text-shadow:none}
 @media (prefers-reduced-motion:reduce){.fx canvas{display:none}}
+
+.ad{position:relative;width:100%;display:flex;gap:12px;align-items:center;margin:8px 0;padding:10px 40px 10px 14px;background:var(--card);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(8px);animation:adin .5s ease}
+.ad .tag{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.ad .adt{display:block;font-weight:600;font-size:14px;line-height:1.3}.ad .adb{display:block;color:var(--mute);font-size:13px;line-height:1.35}
+.ad a{color:inherit;text-decoration:none;flex:1;min-width:0}
+.ad .x{position:absolute;right:6px;top:6px;width:28px;height:28px;border:0;background:none;color:var(--mute);font-size:18px;line-height:1;border-radius:8px}
+@keyframes adin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* classic look (restored): serif voice text, flat blue face on deep navy */
+.say{font:400 clamp(21px,5.9vw,27px)/1.42 var(--serif);text-align:left;text-wrap:pretty;margin:6px 0 6px}
+.you{text-align:left;font-style:normal;color:var(--mute)}
+.msg{text-align:left}
+.stage .row{justify-content:flex-start}
+.primary{background:linear-gradient(135deg,#2f7bff,#58b4ff);color:#fff;box-shadow:0 8px 24px rgba(47,123,255,.4)}
+.primary.wide{width:100%}
+.face{filter:drop-shadow(0 10px 30px rgba(47,123,255,.35))}
+.face .brow{stroke:#0a2a78}
+.face .cheek{fill:#9cc9ff;opacity:.5}
+.orb{width:min(210px,52vw)}
+.top{padding:12px 16px 4px}
+.topr{display:flex;align-items:center;gap:8px}
+.gear{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--glass);display:grid;place-items:center;color:var(--lit);padding:0;backdrop-filter:blur(10px)}
+.gear svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round}
+.gear.on{border-color:var(--lit);box-shadow:0 0 14px rgba(95,176,255,.35)}
+.adtop{margin:2px 16px 4px;border:1px solid var(--line);border-radius:14px;background:var(--card);backdrop-filter:blur(8px);overflow:hidden}
+.adtop a{display:flex;gap:10px;align-items:center;padding:8px 12px;color:inherit;text-decoration:none;animation:adin .6s ease}
+.adtop .tag{font-size:10px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:1px 7px;white-space:nowrap;margin:0}
+.adtop .adt{font-weight:600;font-size:13px;line-height:1.25}
+.adtop .adb{display:block;font-size:12px;color:var(--mute);line-height:1.3}
+.adtop .atxt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adtop .atxt .adt,.adtop .atxt .adb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.linkbtn{background:none;border:0;color:var(--mute);text-decoration:underline;font-size:13px;padding:8px}
+.nav{grid-template-columns:repeat(4,1fr)}
+.seg.wrap{flex-wrap:wrap}.seg button{font-size:14px}
+.say.long{font-size:clamp(17px,4.7vw,21px);line-height:1.45}
 </style></head>
 <body class="plain"><main class="doc"><h1>Privacy</h1>
 <h2>What stays on your phone</h2><p>Your name, your companion’s name, goals, notes, moods and conversations are stored in your browser on your phone. Our server never receives them. If you clear the browser’s site data, they are gone, so use “Download my data” in Settings for a backup.</p>
@@ -147,4 +182,5 @@ body.plain{height:auto;min-height:100%}
 <h2>Voice</h2><p>Your browser turns speech into text. In Chrome this is done by Google’s speech service, so your audio goes to Google under its terms. Typing does not use it. The companion’s voice is generated on your device.</p>
 <h2>Smart mode (optional, off by default)</h2><p>If you turn on Smart mode, each message you send (and the last few messages for context, your companion’s name, your first name and up to three goals) is sent through our server to an outside AI service so it can write a reply. We do not store those messages on our server. The outside AI service has its own terms and, depending on its plan, may store them and let people review them, so please keep very private details out of Smart mode. Turn it off in Settings any time and everything stays on your phone again.</p><h2>Offers and ads</h2><p>Offers are clearly labeled as sponsored or affiliate links. We may earn a commission. We pause offers for a few hours after you say you feel low.</p>
 <h2>Not a substitute for care</h2><p>Kaivo is a companion for conversation. It is not therapy and cannot call anyone for you. If you are in danger, call your local emergency number. In India: Tele-MANAS 14416, emergency 112.</p>
-<h2>Control</h2><p>You can turn sharing off, download, or erase everything in Settings at any time.</p><p><a href="index.html">Back to Kaivo</a></p></main></body></html>
+<h2>Control</h2><p>You can turn sharing off, download, or erase everything in Settings at any time.</p><p><a href="index.html">Back to Kaivo</a></p></main><h2>Location and gender</h2><p>If you tap “Use my location”, your phone shares its position once with this page. The page sends it, rounded to about one kilometre, to a free lookup service (bigdatacloud.net) which returns only a country and state. We never receive, keep or log your position. Your country, state and gender (male, female or not shared) are counted anonymously, only if you allow sharing, and shown to businesses only as group totals.</p>
+</body></html>
