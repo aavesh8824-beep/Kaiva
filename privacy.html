@@ -1,5 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#050912"><title>Privacy · Kaivo</title><style>/* themes: Dark (default, classic), Light, Ocean */
-:root,:root[data-theme=midnight]{--ink:#030812;--bg0:#0c2d6b;--bg1:#030812;--smoke:#0a1530;--glass:rgba(11,24,52,.82);--ember:#13295a;--line:rgba(120,172,255,.2);--gold:#2f7bff;--lit:#5fb0ff;--ivory:#f2f6ff;--mute:#8fa3c8;--ok:#6fd1a0;--bad:#ff8a7a;--blob1:#0f3a8a;--blob2:#0b2a63;--blobop:.0;--navbg:rgba(4,10,24,.92);--grain:.03;--vig:.28;--on:#ffffff;--card:rgba(255,255,255,.045);--dust:140,190,255}
+:root,:root[data-theme=gold]{--ink:#0a0806;--bg0:#2b1a07;--bg1:#0a0806;--smoke:#15100a;--glass:rgba(24,17,9,.82);--ember:#261d11;--line:#3a2c19;--gold:#d4af37;--lit:#f4c430;--ivory:#f3ebdd;--mute:#a39880;--ok:#7fb069;--bad:#e07a5f;--blob1:#6b3a0a;--blob2:#3a1206;--blobop:.0;--navbg:rgba(10,8,6,.92);--grain:.04;--vig:.32;--on:#1a1203;--card:rgba(255,236,190,.045);--dust:244,196,48;--f1:#ffe493;--f2:#f5a623;--f3:#d9480f;--b1:#e8892a;--b2:#8f2a0a;--i1:#7a3b12;--i2:#2a0f05;--brow:#4a1a06;--mth:#4a1a06;--mfill:#3a1005;--chk:#ff8a5c;--glow:245,166,35}
+:root[data-theme=midnight]{--ink:#030812;--bg0:#0c2d6b;--bg1:#030812;--smoke:#0a1530;--glass:rgba(11,24,52,.82);--ember:#13295a;--line:rgba(120,172,255,.2);--gold:#2f7bff;--lit:#5fb0ff;--ivory:#f2f6ff;--mute:#8fa3c8;--ok:#6fd1a0;--bad:#ff8a7a;--blob1:#0f3a8a;--blob2:#0b2a63;--blobop:.0;--navbg:rgba(4,10,24,.92);--grain:.03;--vig:.28;--on:#ffffff;--card:rgba(255,255,255,.045);--dust:140,190,255;--f1:#8ec8ff;--f2:#3b8cff;--f3:#1546c9;--b1:#2b6fe6;--b2:#0d2f8f;--i1:#3a5fc4;--i2:#0a1c63;--brow:#0a2a78;--mth:#06205f;--mfill:#05174a;--chk:#9cc9ff;--glow:47,123,255}
 :root[data-theme=ocean]{--ink:#040815;--bg0:#050b1c;--bg1:#040815;--smoke:#0a1226;--glass:rgba(18,32,70,.55);--ember:#16305f;--line:rgba(130,175,255,.2);--gold:#2f7bff;--lit:#6fd3ff;--ivory:#eef5ff;--mute:#93a9cf;--blob1:#1b4fd8;--blob2:#0e8fb5;--blobop:.5;--navbg:rgba(6,12,30,.7);--grain:.05;--vig:.4;--card:rgba(255,255,255,.04);--dust:170,220,255;--meta:#050912}
 :root[data-theme=light]{--ink:#eef1f7;--bg0:#f6f8fc;--bg1:#e9edf6;--smoke:#ffffff;--glass:rgba(255,255,255,.72);--ember:#dfe6f4;--line:rgba(30,55,110,.16);--gold:#2563eb;--lit:#1d6fd6;--ivory:#0c1730;--mute:#52627f;--ok:#1f9d63;--bad:#d6453a;--blob1:#a9c4ff;--blob2:#ffd9b5;--blobop:.55;--navbg:rgba(255,255,255,.78);--grain:.04;--vig:.12;--card:rgba(10,30,80,.04);--dust:60,90,160;--meta:#f6f8fc}
 :root{--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Noto Serif Devanagari","Noto Serif",Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif}
@@ -153,11 +154,8 @@ body.plain{height:auto;min-height:100%}
 .you{text-align:left;font-style:normal;color:var(--mute)}
 .msg{text-align:left}
 .stage .row{justify-content:flex-start}
-.primary{background:linear-gradient(135deg,#2f7bff,#58b4ff);color:#fff;box-shadow:0 8px 24px rgba(47,123,255,.4)}
 .primary.wide{width:100%}
-.face{filter:drop-shadow(0 10px 30px rgba(47,123,255,.35))}
-.face .brow{stroke:#0a2a78}
-.face .cheek{fill:#9cc9ff;opacity:.5}
+.face .cheek{opacity:.5}
 .orb{width:min(210px,52vw)}
 .top{padding:12px 16px 4px}
 .topr{display:flex;align-items:center;gap:8px}
@@ -175,6 +173,54 @@ body.plain{height:auto;min-height:100%}
 .nav{grid-template-columns:repeat(4,1fr)}
 .seg.wrap{flex-wrap:wrap}.seg button{font-size:14px}
 .say.long{font-size:clamp(17px,4.7vw,21px);line-height:1.45}
+
+:root[data-theme=light],:root[data-theme=ocean]{--f1:#8ec8ff;--f2:#3b8cff;--f3:#1546c9;--b1:#2b6fe6;--b2:#0d2f8f;--i1:#3a5fc4;--i2:#0a1c63;--brow:#0a2a78;--mth:#06205f;--mfill:#05174a;--chk:#9cc9ff;--glow:47,123,255}
+#orbg stop:nth-child(1){stop-color:var(--f1)}#orbg stop:nth-child(2){stop-color:var(--f2)}#orbg stop:nth-child(3){stop-color:var(--f3)}
+#body stop:nth-child(1){stop-color:var(--b1)}#body stop:nth-child(2){stop-color:var(--b2)}
+#iris stop:nth-child(1){stop-color:var(--i1)}#iris stop:nth-child(2){stop-color:var(--i2)}
+.face .brow{stroke:var(--brow)}.face .stroke{stroke:var(--mth)}.face .mouthfill{fill:var(--mfill)}.face .cheek{fill:var(--chk)}
+.face{filter:drop-shadow(0 10px 30px rgba(var(--glow),.38))}
+.primary{background:linear-gradient(135deg,var(--gold),var(--lit));color:var(--on);box-shadow:0 8px 24px rgba(var(--glow),.32)}
+.chip:active{background:rgba(var(--glow),.22)}
+.orb::before{background:radial-gradient(circle,rgba(var(--glow),.2) 0,transparent 62%)}
+.upd button{background:linear-gradient(135deg,var(--gold),var(--lit));color:var(--on)}
+
+.bcards{display:grid;gap:14px;margin:16px 0}.bcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}.bcard h2{margin:0 0 6px}.bcard p{color:var(--mute);margin:0 0 12px;font-size:14px}
+.seg button.on{border-color:var(--lit);color:var(--lit)}
+
+.splash{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#1c1508,#0a0806 70%);transition:opacity .6s ease;gap:10px}
+.splash.out{opacity:0;pointer-events:none}
+.splash svg{width:min(92vw,460px);height:auto;overflow:visible}
+.sp-t{color:#f4c430;font:600 1.05rem/1.4 Georgia,serif;letter-spacing:.02em;opacity:0;animation:spIn .8s 1.9s forwards}
+.sp-glow{opacity:0;transform-origin:180px 120px;animation:spGlow 2.4s .6s ease-out forwards}
+.sp-lap{animation:spLap 3.2s ease-in-out infinite}
+.sp-arm1{transform:translateX(-90px);opacity:0;animation:spA1 1s .5s cubic-bezier(.2,.9,.3,1) forwards}
+.sp-arm2{transform:translateX(120px);opacity:0;animation:spA2 1s .7s cubic-bezier(.2,.9,.3,1) forwards}
+.sp-clasp{transform-origin:190px 121px;opacity:0;animation:spC .3s 1.6s forwards,spShake .5s 1.9s 3 ease-in-out}
+.sp-face{transform-origin:290px 58px;transform:scale(0);animation:spPop .5s 1.8s cubic-bezier(.2,1.6,.4,1) forwards}
+.sp-spark circle{opacity:0;animation:spTw 1.2s 1.9s ease-in-out infinite}.sp-spark circle:nth-child(2){animation-delay:2.1s}.sp-spark circle:nth-child(3){animation-delay:2.3s}.sp-spark circle:nth-child(4){animation-delay:2.0s}.sp-spark circle:nth-child(5){animation-delay:2.4s}
+@keyframes spIn{to{opacity:1}}@keyframes spGlow{0%{opacity:0;transform:scale(.4)}60%{opacity:1}100%{opacity:.8;transform:scale(1)}}
+@keyframes spLap{50%{transform:translateY(-3px)}}@keyframes spA1{to{transform:none;opacity:1}}@keyframes spA2{to{transform:none;opacity:1}}
+@keyframes spC{to{opacity:1}}@keyframes spShake{0%,100%{transform:rotate(0)}30%{transform:rotate(-9deg) translateY(-3px)}70%{transform:rotate(7deg) translateY(2px)}}
+@keyframes spPop{to{transform:scale(1)}}@keyframes spTw{0%,100%{opacity:0;transform:translateY(0)}50%{opacity:1;transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.splash *{animation:none!important;opacity:1!important;transform:none!important}}
+#lpill{font-weight:700;padding:6px 12px;border:1px solid var(--gold,#d4af37);border-radius:999px;margin-right:6px}
+
+.app>header.top{grid-row:1}.app>.adtop{grid-row:2}.app>.view{grid-row:3;min-height:0}.app>.nav{grid-row:4}
+.gbtn{display:block;text-align:center;padding:13px 16px;border-radius:14px;background:#fff;color:#222;font-weight:700;text-decoration:none;margin:8px 0}
+.bcards{display:grid;gap:8px;margin:8px 0 14px}.bcards .bcard{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:inherit;text-decoration:none}.bcards .bcard b{color:var(--gold,#d4af37)}.bcards .bcard span{font-size:12.5px;color:var(--mute)}
+
+.orb{width:min(250px,62vw)}
+.orb .ring{position:absolute;inset:-10px;border-radius:50%;border:2px solid rgba(var(--glow),.45);animation:ringp 2.6s ease-out infinite;pointer-events:none}
+.orb[data-s=listening] .ring,.orb[data-s=speaking] .ring{animation-duration:1.2s}
+@keyframes ringp{0%{transform:scale(.92);opacity:.9}100%{transform:scale(1.18);opacity:0}}
+.orb .hearts{position:absolute;inset:0;pointer-events:none}
+.orb .hearts i{position:absolute;bottom:30%;font-style:normal;color:var(--lit,#f4c430);opacity:0;font-size:15px;animation:hrt 4.8s ease-in infinite}
+.orb .hearts i:nth-child(1){left:12%;animation-delay:0s}.orb .hearts i:nth-child(2){left:30%;animation-delay:1s;font-size:11px}.orb .hearts i:nth-child(3){left:52%;animation-delay:2.1s;font-size:18px}.orb .hearts i:nth-child(4){left:72%;animation-delay:3s;font-size:12px}.orb .hearts i:nth-child(5){left:88%;animation-delay:3.8s}
+@keyframes hrt{0%{opacity:0;transform:translateY(10px) scale(.6)}20%{opacity:.9}100%{opacity:0;transform:translateY(-120px) scale(1.15)}}
+@media (prefers-reduced-motion:reduce){.orb .hearts i,.orb .ring{animation:none;opacity:0}}
+select.lsel{background:transparent;color:var(--lit,#f4c430);border:1px solid var(--gold,#d4af37);border-radius:999px;padding:6px 8px;font-weight:700;max-width:132px;margin-right:6px}
+select.lsel option{color:#111}
 </style></head>
 <body class="plain"><main class="doc"><h1>Privacy</h1>
 <h2>What stays on your phone</h2><p>Your name, your companion’s name, goals, notes, moods and conversations are stored in your browser on your phone. Our server never receives them. If you clear the browser’s site data, they are gone, so use “Download my data” in Settings for a backup.</p>
@@ -182,5 +228,5 @@ body.plain{height:auto;min-height:100%}
 <h2>Voice</h2><p>Your browser turns speech into text. In Chrome this is done by Google’s speech service, so your audio goes to Google under its terms. Typing does not use it. The companion’s voice is generated on your device.</p>
 <h2>Smart mode (optional, off by default)</h2><p>If you turn on Smart mode, each message you send (and the last few messages for context, your companion’s name, your first name and up to three goals) is sent through our server to an outside AI service so it can write a reply. We do not store those messages on our server. The outside AI service has its own terms and, depending on its plan, may store them and let people review them, so please keep very private details out of Smart mode. Turn it off in Settings any time and everything stays on your phone again.</p><h2>Offers and ads</h2><p>Offers are clearly labeled as sponsored or affiliate links. We may earn a commission. We pause offers for a few hours after you say you feel low.</p>
 <h2>Not a substitute for care</h2><p>Kaivo is a companion for conversation. It is not therapy and cannot call anyone for you. If you are in danger, call your local emergency number. In India: Tele-MANAS 14416, emergency 112.</p>
-<h2>Control</h2><p>You can turn sharing off, download, or erase everything in Settings at any time.</p><p><a href="index.html">Back to Kaivo</a></p></main><h2>Location and gender</h2><p>If you tap “Use my location”, your phone shares its position once with this page. The page sends it, rounded to about one kilometre, to a free lookup service (bigdatacloud.net) which returns only a country and state. We never receive, keep or log your position. Your country, state and gender (male, female or not shared) are counted anonymously, only if you allow sharing, and shown to businesses only as group totals.</p>
+<h2>Ads</h2><p>To show ads meant for your country, the app sends your country code when it loads ads. Nothing else is sent. Ads are labelled “Sponsored”, never appear in a low moment, and we do not run ads for alcohol, gambling, adult content, pork, tobacco, vapes or drugs.</p><h2>Control</h2><p>You can turn sharing off, download, or erase everything in Settings at any time.</p><p><a href="index.html">Back to Kaivo</a></p></main><h2>Location and gender</h2><p>If you tap “Use my location”, your phone shares its position once with this page. The page sends it, rounded to about one kilometre, to a free lookup service (bigdatacloud.net) which returns only a country and state. We never receive, keep or log your position. Your country, state and gender (male, female or not shared) are counted anonymously, only if you allow sharing, and shown to businesses only as group totals.</p>
 </body></html>
