@@ -286,8 +286,8 @@ select.lsel option{color:#111}
  <h2>Recent moods</h2><div class="dots" id="moods"></div><p class="fine" id="cravings"></p></section>
 <section class="view" id="v-offers"><h2>For you</h2><p class="hint" id="offerNote">Sponsored picks and affiliate links. We may earn a commission at no cost to you. You choose; nothing is pushed.</p><div id="offers"></div></section>
 <section class="view" id="v-settings"><h2>Login</h2><p class="hint">Businesses sign in with Google first. Then choose what you want to do.</p>
- <a class="gbtn" id="bz-login" target="_blank" rel="noopener" href="https://evenfall-app-production.up.railway.app/auth/google/start">Continue with Google</a>
- <div class="bcards"><a class="bcard" id="bz-ads" target="_blank" rel="noopener" href="https://evenfall-app-production.up.railway.app/business?for=ads"><b>Run ads</b><span>Show your ad inside the chat. Fixed price, paid once.</span></a><a class="bcard" id="bz-aff" target="_blank" rel="noopener" href="https://evenfall-app-production.up.railway.app/business?for=affiliate"><b>Affiliate</b><span>Become a partner and earn 10% on sales.</span></a><a class="bcard" id="bz-data" target="_blank" rel="noopener" href="https://evenfall-app-production.up.railway.app/business?for=data"><b>Buy data</b><span>Anonymous country, state and trend counts.</span></a></div>
+ <a class="gbtn" id="bz-login" target="_blank" rel="noopener noreferrer" href="https://evenfall-app-production.up.railway.app/auth/google/start">Continue with Google</a>
+ <div class="bcards"><a class="bcard" id="bz-ads" target="_blank" rel="noopener noreferrer" href="https://evenfall-app-production.up.railway.app/business?for=ads"><b>Run ads</b><span>Show your ad inside the chat. Fixed price, paid once.</span></a><a class="bcard" id="bz-aff" target="_blank" rel="noopener noreferrer" href="https://evenfall-app-production.up.railway.app/business?for=affiliate"><b>Affiliate</b><span>Become a partner and earn 10% on sales.</span></a><a class="bcard" id="bz-data" target="_blank" rel="noopener noreferrer" href="https://evenfall-app-production.up.railway.app/business?for=data"><b>Buy data</b><span>Anonymous country, state and trend counts.</span></a></div>
  <h2>Companion</h2>
  <label for="sname">Your name</label><input id="sname" type="text" maxlength="24" autocomplete="off">
  <label for="sj">Companion name</label><input id="sj" type="text" maxlength="20" autocomplete="off">
@@ -865,7 +865,8 @@ select.lsel option{color:#111}
   const eng = Jarvis.createEngine(S.mem);
   const jname = () => S.jname || 'Jarvis';
   const STATIC = !!window.KAIVO_STATIC; // free static hosting: everything runs on the phone, no server features
-  const ONLINE = 'https://evenfall-app-production.up.railway.app';
+  const safeHttps = (u) => { try { const x = new URL(String(u || '')); return x.protocol === 'https:' && !x.username && !x.password && !/^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.|\[::1\])/i.test(x.hostname); } catch (_) { return false; } };
+  const ONLINE = safeHttps(window.KAIVO_API) ? String(window.KAIVO_API).replace(/\/+$/, '') : 'https://evenfall-app-production.up.railway.app';
   let aiAvailable = false;
   if (!STATIC) fetch('/api/config').then((r) => r.json()).then((j) => { aiAvailable = !!j.ai; ttsOn = !!j.tts; renderSettings(); maybeAskSmart(); }).catch(() => {});
   function maybeAskSmart() { if (aiAvailable && S.onboarded && !S.smartAsked && $('onb').hidden) $('smartask').hidden = false; }
@@ -1060,7 +1061,7 @@ select.lsel option{color:#111}
   async function loadAds() {
     if (adPool) return adPool; adPool = [];
     try {
-      if (STATIC) { const r = await fetch('ads.json', { cache: 'no-store' }); const j = await r.json(); adPool = (Array.isArray(j) ? j : []).filter((x) => x && x.title && /^https:\/\//.test(x.url || '')).slice(0, 30); }
+      if (STATIC) { const r = await fetch('ads.json', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); adPool = (Array.isArray(j) ? j : []).filter((x) => x && x.title && safeHttps(x.url || '')).slice(0, 30); } }
       else { const top = Object.entries(S.mem.cravings || {}).sort((a, b) => b[1] - a[1])[0]; const r = await fetch('/api/placements?c=' + encodeURIComponent((S.consent && S.consent.country) || '') + (top ? '&cat=' + encodeURIComponent(top[0]) : '')); const j = await r.json(); adPool = j.items || []; }
     } catch (_) {}
     return adPool;
@@ -1191,7 +1192,7 @@ select.lsel option{color:#111}
   $('ssmart').addEventListener('click', (e) => { const v = e.target.dataset.v; if (v == null) return; S.smart = v === '1'; save(); renderSettings(); });
   $('stest').addEventListener('click', () => { const hi = S.speechLang === 'hi-IN'; const emo = 'cheer'; Face.set(emo); speak(hi ? 'नमस्ते! मैं ' + jname() + ' हूँ। आपसे बात करके बहुत अच्छा लगा।' : 'Hi! I am ' + jname() + '. It is really good to talk with you.', hi ? 'hi' : 'en', null, emo); });
   $('sconsent').addEventListener('click', (e) => { const v = e.target.dataset.v; if (v == null) return; S.consent.share = v === '1'; S.consent.asked = true; save(); renderSettings(); });
-  { const base = STATIC ? ONLINE : ''; [['bz-ads', 'ads'], ['bz-aff', 'affiliate'], ['bz-data', 'data']].forEach(([id, f]) => { const a = $(id); if (a) a.href = base + '/business?for=' + f; }); { const lg = $('bz-login'); if (lg) { lg.href = base + '/auth/google/start'; if (STATIC) lg.target = '_blank'; } } if (STATIC) { const a = $('bz-ads'); if (a) a.target = '_blank'; ['bz-aff', 'bz-data'].forEach((id) => { $(id).target = '_blank'; }); } }
+  { const base = STATIC ? ONLINE : ''; [['bz-ads', 'ads'], ['bz-aff', 'affiliate'], ['bz-data', 'data']].forEach(([id, f]) => { const a = $(id); if (a) { a.href = base + '/business?for=' + f; if (STATIC) { a.target = '_blank'; a.rel = 'noopener noreferrer'; } } }); const lg = $('bz-login'); if (lg) { lg.href = base + '/auth/google/start'; if (STATIC) { lg.target = '_blank'; lg.rel = 'noopener noreferrer'; } } }
   $('sinst').addEventListener('click', async () => { if (deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; return; } $('instnote').textContent = /iphone|ipad/i.test(navigator.userAgent) ? 'Tap Share, then “Add to Home Screen”.' : 'Open the browser menu (three dots) and tap “Install app” or “Add to Home screen”. If you already installed it, it is on your home screen.'; });
   $('sgs').addEventListener('click', (e) => { if (e.target.dataset.s === undefined) return; S.mem.gs = e.target.dataset.s; save(); seg('sgs', 's', S.mem.gs); });
   $('sug').addEventListener('click', (e) => { const u = e.target.dataset.u; if (!u) return; S.mem.ug = u; save(); seg('sug', 'u', u); });
