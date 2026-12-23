@@ -1,0 +1,128 @@
+name: CI & Deploy GitHub Pages
+
+on:
+  push:
+    branches:
+      - fix/hardening-and-static-assets
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax check server.js, sw.js, embedded JS and index.html scripts
+        run: |
+          node --check server.js
+          node --check sw.js
+          node -e "
+            const fs = require('node:fs');
+            const os = require('node:os');
+            const path = require('node:path');
+            const { execFileSync } = require('node:child_process');
+            const tmp = os.tmpdir();
+            // 1. Embedded JS in server.js
+            const src = fs.readFileSync('server.js', 'utf8');
+            const m = src.match(/^const EMBED = (\{.*\});\r?$/m);
+            if (!m) throw new Error('EMBED not found');
+            const emb = JSON.parse(m[1]);
+            for (const [k, v] of Object.entries(emb)) {
+              if (k.endsWith('.js')) {
+                const p = path.join(tmp, 'chk_' + k);
+                fs.writeFileSync(p, Buffer.from(v, 'base64'));
+                execFileSync(process.execPath, ['--check', p], { stdio: 'inherit' });
+                console.log('OK EMBED JS:', k);
+              }
+            }
+            // 2. Inline <script> blocks in index.html
+            const html = fs.readFileSync('index.html', 'utf8');
+            const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)];
+            if (!scripts.length) throw new Error('No scripts in index.html');
+            scripts.forEach((sm, idx) => {
+              const p = path.join(tmp, 'idx_script_' + idx + '.js');
+              fs.writeFileSync(p, sm[1]);
+              execFileSync(process.execPath, ['--check', p], { stdio: 'inherit' });
+              console.log('OK index.html script #' + idx + ' (' + sm[1].length + ' chars)');
+            });
+            // 3. JSON files
+            for (const f of ['ads.json', 'manifest.webmanifest', 'package.json']) {
+              JSON.parse(fs.readFileSync(f, 'utf8'));
+              console.log('OK JSON:', f);
+            }
+          "
+      - name: Smoke test server.js routes and security
+        run: |
+          node --experimental-sqlite -e "
+            const fs = require('node:fs');
+            const os = require('node:os');
+            const path = require('node:path');
+            const assert = require('node:assert/strict');
+            process.env.DB_PATH = path.join(os.tmpdir(), 'kaivo_ci.db');
+            process.env.PORT = '0';
+            const { server } = require('./server.js');
+            (async () => {
+              await new Promise((r) => server.listen(0, '127.0.0.1', r));
+              const port = server.address().port;
+              const base = 'http://127.0.0.1:' + port;
+              const h = await fetch(base + '/healthz');
+              assert.equal(h.status, 200);
+              assert.equal(h.headers.get('x-frame-options'), 'DENY');
+              assert.equal(h.headers.get('x-content-type-options'), 'nosniff');
+              assert.equal(h.headers.get('x-permitted-cross-domain-policies'), 'none');
+              assert.equal(h.headers.get('cross-origin-resource-policy'), 'same-origin');
+              assert.match(h.headers.get('permissions-policy') || '', /geolocation=\(self\)/);
+              const cfg = await fetch(base + '/api/config').then((r) => r.json());
+              assert.equal(typeof cfg.ai, 'boolean');
+              assert.equal(typeof cfg.tts, 'boolean');
+              const qt = await fetch(base + '/api/biz/quote?country=IN&days=7').then((r) => r.json());
+              assert.equal(qt.country, 'IN');
+              assert.equal(qt.days, 7);
+              const csrf = await fetch(base + '/api/insight', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+              assert.equal(csrf.status, 403);
+              for (const asset of ['/', '/business', '/owner', '/privacy', '/sw.js', '/manifest.webmanifest', '/icon-192.png']) {
+                const ar = await fetch(base + asset);
+                assert.equal(ar.status, 200, 'Expected 200 for ' + asset);
+              }
+              const priv = await fetch(base + '/privacy').then((r) => r.text());
+              assert.ok(priv.indexOf('Location and gender') < priv.indexOf('</main>'));
+              server.close();
+              fs.rmSync(process.env.DB_PATH, { force: true });
+              console.log('ALL SMOKE TESTS PASSED');
+            })().catch((e) => { console.error(e); process.exit(1); });
+          "
+
+  deploy:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    needs: check
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stage public static files only
+        run: |
+          mkdir -p _site
+          cp index.html privacy.html ads.json manifest.webmanifest sw.js icon-192.png icon-512.png icon-maskable.png favicon.png _site/
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
