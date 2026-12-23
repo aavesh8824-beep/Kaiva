@@ -26,27 +26,40 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Syntax check server.js and embedded JS
+      - name: Syntax check server.js, sw.js, embedded JS and index.html scripts
         run: |
           node --check server.js
           node --check sw.js
           node -e "
             const fs = require('node:fs');
+            const os = require('node:os');
+            const path = require('node:path');
+            const { execFileSync } = require('node:child_process');
+            const tmp = os.tmpdir();
+            // 1. Embedded JS in server.js
             const src = fs.readFileSync('server.js', 'utf8');
             const m = src.match(/^const EMBED = (\{.*\});\r?$/m);
             if (!m) throw new Error('EMBED not found');
             const emb = JSON.parse(m[1]);
-            const tmp = require('node:os').tmpdir();
-            const path = require('node:path');
-            const { execFileSync } = require('node:child_process');
             for (const [k, v] of Object.entries(emb)) {
               if (k.endsWith('.js')) {
                 const p = path.join(tmp, 'chk_' + k);
                 fs.writeFileSync(p, Buffer.from(v, 'base64'));
                 execFileSync(process.execPath, ['--check', p], { stdio: 'inherit' });
-                console.log('OK JS:', k);
+                console.log('OK EMBED JS:', k);
               }
             }
+            // 2. Inline <script> blocks in index.html
+            const html = fs.readFileSync('index.html', 'utf8');
+            const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)];
+            if (!scripts.length) throw new Error('No scripts in index.html');
+            scripts.forEach((sm, idx) => {
+              const p = path.join(tmp, 'idx_script_' + idx + '.js');
+              fs.writeFileSync(p, sm[1]);
+              execFileSync(process.execPath, ['--check', p], { stdio: 'inherit' });
+              console.log('OK index.html script #' + idx + ' (' + sm[1].length + ' chars)');
+            });
+            // 3. JSON files
             for (const f of ['ads.json', 'manifest.webmanifest', 'package.json']) {
               JSON.parse(fs.readFileSync(f, 'utf8'));
               console.log('OK JSON:', f);
